@@ -1437,6 +1437,7 @@ local chapterData = {
     
    -- {Name = "X KEN CARSON",      ID = "98135992123034"},
    -- {Name = "THE HOLLOW",      ID = "86440331666426"},
+       {Name = "CHRISTMAS TRIALS",      ID = "11703472823"},
     {Name = "NIGHTMARE CIRCUS",      ID = "79688186061506"},
     {Name = "RAGE 1",      ID = "127880323915555"},
     {Name = "JELOUSY 4",   ID = "89069859547700"},
