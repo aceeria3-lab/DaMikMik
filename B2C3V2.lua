@@ -4530,117 +4530,6 @@ local doorState_v2 = {
     passDelay = 0.35
 }
 
--- ====================================================================
--- SECTION 2 TAB: TELEPORT TO FIND DOOR (BUTTON V2)
--- ====================================================================
-S2Tab.createCustomButton("Teleport to Puzzle Door", "Teleports to highest door and fires DoorDetector prompt", function()
-    if doorState_v2.isTeleporting then
-        notify("Find Door", "Already teleporting! Please wait...", 2, "warning")
-        return
-    end
-
-    local function findHighestDoorLocal_v2()
-        local puzzleDoorsFolder = workspace:FindFirstChild("Section2")
-            and workspace.Section2:FindFirstChild("PuzzleDoor")
-            and workspace.Section2.PuzzleDoor:FindFirstChild("Doors")
-
-        if not puzzleDoorsFolder then
-            return nil, nil, nil
-        end
-
-        local targetPuzzleDoor = nil
-        local targetWoodPart = nil
-        local highestY = -999999
-
-        for _, puzzleDoor in ipairs(puzzleDoorsFolder:GetChildren()) do
-            local doorPortal = puzzleDoor:FindFirstChild("DoorPortal")
-            local wood = doorPortal and doorPortal:FindFirstChild("Wood")
-
-            if wood and wood:IsA("BasePart") then
-                local currentY = wood.Position.Y
-                if currentY > highestY then
-                    highestY = currentY
-                    targetWoodPart = wood
-                    targetPuzzleDoor = puzzleDoor
-                end
-            end
-        end
-
-        if targetWoodPart and highestY >= 0 then
-            return targetPuzzleDoor, targetWoodPart, highestY
-        end
-
-        return nil, nil, nil
-    end
-
-    local function fireDoorPromptLocal_v2(puzzleDoor)
-        local doorDetector = puzzleDoor and puzzleDoor:FindFirstChild("DoorDetector")
-        local prompt = doorDetector and doorDetector:FindFirstChildOfClass("ProximityPrompt")
-        if not prompt then return false end
-
-        local origLOS = prompt.RequiresLineOfSight
-        local origDist = prompt.MaxActivationDistance
-        local origHold = prompt.HoldDuration
-
-        prompt.HoldDuration = 0
-        prompt.RequiresLineOfSight = false
-        prompt.MaxActivationDistance = 50
-
-        local ok = pcall(function()
-            fireproximityprompt(prompt)
-        end)
-
-        task.wait(0.1)
-        pcall(function()
-            prompt.HoldDuration = origHold
-            prompt.RequiresLineOfSight = origLOS
-            prompt.MaxActivationDistance = origDist
-        end)
-
-        return ok
-    end
-
-    doorState_v2.isTeleporting = true
-    notify("Find Door", "Searching for highest door...", 2, "info")
-
-    task.spawn(function()
-        local success, err = pcall(function()
-            local player = game:GetService("Players").LocalPlayer
-            local character = player.Character or player.CharacterAdded:Wait()
-            local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
-
-            if not humanoidRootPart then
-                notify("Find Door", "HumanoidRootPart not found!", 2, "error")
-                return
-            end
-
-            local targetPuzzleDoor, targetWoodPart, highestY = findHighestDoorLocal_v2()
-            if not targetPuzzleDoor or not targetWoodPart or not highestY then
-                notify("Find Door", "No valid door found (Y < 0 or folder missing).", 2, "warning")
-                return
-            end
-
-            doorState_v2.selectedDoor = targetPuzzleDoor
-
-            local pos = targetWoodPart.Position
-            character:PivotTo(CFrame.new(pos.X, pos.Y + 3, pos.Z))
-            humanoidRootPart.AssemblyLinearVelocity = Vector3.zero
-            humanoidRootPart.AssemblyAngularVelocity = Vector3.zero
-
-            notify("Find Door", "Teleported to highest door. Firing prompt...", 1.5, "info")
-            task.wait(0.5)
-
-            fireDoorPromptLocal_v2(targetPuzzleDoor)
-            notify("Find Door", "Door ready! Toggle Auto Fix Shape to fix.", 2, "success")
-        end)
-
-        if not success then
-            notify("Find Door Error", tostring(err), 3, "error")
-        end
-
-        doorState_v2.isTeleporting = false
-    end)
-end)
 
 -- ====================================================================
 -- SECTION 2 TAB: AUTO FIX SHAPE (2X SCAN & FIX TOGGLE V2)
@@ -4767,11 +4656,127 @@ end)
 
 
 
+-- ====================================================================
+-- SECTION 2 TAB: TELEPORT TO FIND DOOR (BUTTON V2)
+-- ====================================================================
+S2Tab.createCustomButton("Teleport to Puzzle Door", "Teleports to highest door and fires DoorDetector prompt", function()
+    if doorState_v2.isTeleporting then
+        notify("Find Door", "Already teleporting! Please wait...", 2, "warning")
+        return
+    end
+
+    local function findHighestDoorLocal_v2()
+        local puzzleDoorsFolder = workspace:FindFirstChild("Section2")
+            and workspace.Section2:FindFirstChild("PuzzleDoor")
+            and workspace.Section2.PuzzleDoor:FindFirstChild("Doors")
+
+        if not puzzleDoorsFolder then
+            return nil, nil, nil
+        end
+
+        local targetPuzzleDoor = nil
+        local targetWoodPart = nil
+        local highestY = -999999
+
+        for _, puzzleDoor in ipairs(puzzleDoorsFolder:GetChildren()) do
+            local doorPortal = puzzleDoor:FindFirstChild("DoorPortal")
+            local wood = doorPortal and doorPortal:FindFirstChild("Wood")
+
+            if wood and wood:IsA("BasePart") then
+                local currentY = wood.Position.Y
+                if currentY > highestY then
+                    highestY = currentY
+                    targetWoodPart = wood
+                    targetPuzzleDoor = puzzleDoor
+                end
+            end
+        end
+
+        if targetWoodPart and highestY >= 0 then
+            return targetPuzzleDoor, targetWoodPart, highestY
+        end
+
+        return nil, nil, nil
+    end
+
+    local function fireDoorPromptLocal_v2(puzzleDoor)
+        local doorDetector = puzzleDoor and puzzleDoor:FindFirstChild("DoorDetector")
+        local prompt = doorDetector and doorDetector:FindFirstChildOfClass("ProximityPrompt")
+        if not prompt then return false end
+
+        local origLOS = prompt.RequiresLineOfSight
+        local origDist = prompt.MaxActivationDistance
+        local origHold = prompt.HoldDuration
+
+        prompt.HoldDuration = 0
+        prompt.RequiresLineOfSight = false
+        prompt.MaxActivationDistance = 50
+
+        local ok = pcall(function()
+            fireproximityprompt(prompt)
+        end)
+
+        task.wait(0.1)
+        pcall(function()
+            prompt.HoldDuration = origHold
+            prompt.RequiresLineOfSight = origLOS
+            prompt.MaxActivationDistance = origDist
+        end)
+
+        return ok
+    end
+
+    doorState_v2.isTeleporting = true
+    notify("Find Door", "Searching for highest door...", 2, "info")
+
+    task.spawn(function()
+        local success, err = pcall(function()
+            local player = game:GetService("Players").LocalPlayer
+            local character = player.Character or player.CharacterAdded:Wait()
+            local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
+
+            if not humanoidRootPart then
+                notify("Find Door", "HumanoidRootPart not found!", 2, "error")
+                return
+            end
+
+            local targetPuzzleDoor, targetWoodPart, highestY = findHighestDoorLocal_v2()
+            if not targetPuzzleDoor or not targetWoodPart or not highestY then
+                notify("Find Door", "No valid door found (Y < 0 or folder missing).", 2, "warning")
+                return
+            end
+
+            doorState_v2.selectedDoor = targetPuzzleDoor
+
+            local pos = targetWoodPart.Position
+            character:PivotTo(CFrame.new(pos.X, pos.Y + 3, pos.Z))
+            humanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+            humanoidRootPart.AssemblyAngularVelocity = Vector3.zero
+
+            notify("Find Door", "Teleported to highest door. Firing prompt...", 1.5, "info")
+            task.wait(0.5)
+
+            fireDoorPromptLocal_v2(targetPuzzleDoor)
+            notify("Find Door", "Door ready! Toggle Auto Fix Shape to fix.", 2, "success")
+        end)
+
+        if not success then
+            notify("Find Door Error", tostring(err), 3, "error")
+        end
+
+        doorState_v2.isTeleporting = false
+    end)
+end)
+
+
+
+
+
 
 -- ============================================================
 -- SECTION 2 → TELEPORT TO END CHASE
 -- ============================================================
-S22Tab.createCustomButton("Teleport to End Chase Version", "Trigger Chase End", function()
+S22Tab.createCustomButton("Teleport to End Chase", "Trigger Chase End", function()
     local player = game.Players.LocalPlayer
     local character = player.Character or player.CharacterAdded:Wait()
     local rootPart = character and character:FindFirstChild("HumanoidRootPart")
@@ -5189,7 +5194,7 @@ local function teleportLarvaeTo(cf)
     end
 end
 
-S44Tab.createCustomButton("Auto Collect 1 Larvae and Submit", "Collects a single Larvae and submits it once to DogWall", function()
+S44Tab.createCustomButton("Collect 1 Larvae and Submit", "Collects a single Larvae and submits it once to DogWall", function()
     if isCollectingLarvae then
         notify("Larvae", "Already running! Please wait...", 2, "warning")
         return
@@ -5350,104 +5355,7 @@ S444Tab.createCustomButton("FireTouch to Hole Version", "Fires TouchInterest on 
     end
 end)
 
--- ====================================================================
--- SECTION 5 TAB: ISPY HOUSE (PER CLICK) BUTTON
--- ====================================================================
-local ISPY_HOUSES = {
-    { name = "House 1", cframe = CFrame.new(1682.987, 32.865, -764.905) },
-    { name = "House 2", cframe = CFrame.new(2074.665, 32.879, -793.259) },
-    { name = "House 3", cframe = CFrame.new(2193.862, 32.881, -490.308) },
-    { name = "House 4", cframe = CFrame.new(1646.422, 32.797, -449.143) },
-    { name = "House 5", cframe = CFrame.new(1870.938, 32.881, -466.799) }
-}
 
-local currentHouseIndex = 1
-local isFindingHouse = false
-
-local function teleportHouseTo(cf)
-    local player = game:GetService("Players").LocalPlayer
-    local char = player and player.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if hrp then
-        hrp.CFrame = cf
-        hrp.AssemblyLinearVelocity = Vector3.zero
-        hrp.AssemblyAngularVelocity = Vector3.zero
-    end
-end
-
-local function getClosestHousePrompt()
-    local player = game:GetService("Players").LocalPlayer
-    local hrp = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-    if not hrp then return nil end
-
-    local closestPrompt = nil
-    local shortestDistance = math.huge
-
-    local section5 = workspace:FindFirstChild("Section5")
-    local ispy = section5 and section5:FindFirstChild("ISPY")
-    local houses = ispy and ispy:FindFirstChild("Houses")
-
-    if houses then
-        for _, houseFolder in ipairs(houses:GetChildren()) do
-            local playerPart = houseFolder:FindFirstChild("Player")
-            local hrPart = playerPart and playerPart:FindFirstChild("HumanoidRootPart")
-            local prompt = hrPart and hrPart:FindFirstChild("ProximityPrompt")
-
-            if hrPart and prompt then
-                local dist = (hrp.Position - hrPart.Position).Magnitude
-                if dist < 12 and dist < shortestDistance then
-                    shortestDistance = dist
-                    closestPrompt = prompt
-                end
-            end
-        end
-    end
-
-    return closestPrompt
-end
-
-S5Tab.createCustomButton("Find House", "Teleport to House 1 to House 5", function()
-    if isFindingHouse then
-        notify("Find House", "Please wait...", 1.5, "warning")
-        return
-    end
-
-    local player = game:GetService("Players").LocalPlayer
-    local char = player and player.Character
-    if not char or not char:FindFirstChild("HumanoidRootPart") then
-        notify("Find House", "Character Not Found!", 2, "error")
-        return
-    end
-
-    isFindingHouse = true
-    local houseData = ISPY_HOUSES[currentHouseIndex]
-
-    task.spawn(function()
-        teleportHouseTo(houseData.cframe)
-        task.wait(0.35)
-
-        local prompt = getClosestHousePrompt()
-        if prompt then
-            pcall(function() fireproximityprompt(prompt) end)
-            notify("Find House", "Checked " .. houseData.name .. " & fired prompt!", 2, "success")
-        else
-            local fallbackPrompt = workspace:FindFirstChild("ProximityPrompt", true)
-            if fallbackPrompt and fallbackPrompt:IsA("ProximityPrompt") then
-                pcall(function() fireproximityprompt(fallbackPrompt) end)
-                notify("Find House", "Checked " .. houseData.name .. " (Fallback prompt)", 2, "info")
-            else
-                notify("Find House", "Teleported to " .. houseData.name .. " (No prompt)", 2, "warning")
-            end
-        end
-
-        currentHouseIndex = currentHouseIndex + 1
-        if currentHouseIndex > #ISPY_HOUSES then
-            currentHouseIndex = 1
-        end
-
-        isFindingHouse = false
-    end)
-end)
 
 -- ====================================================================
 -- SECTION 5 TAB: AUTO SPOT TOGGLE (ISPY SERVICE)
@@ -5584,6 +5492,107 @@ S5Tab.createToggle("Auto Scan Item", "Automatically Scan Items and Send Notifica
         end
     end)
 end)
+
+
+-- ====================================================================
+-- SECTION 5 TAB: ISPY HOUSE (PER CLICK) BUTTON
+-- ====================================================================
+local ISPY_HOUSES = {
+    { name = "House 1", cframe = CFrame.new(1682.987, 32.865, -764.905) },
+    { name = "House 2", cframe = CFrame.new(2074.665, 32.879, -793.259) },
+    { name = "House 3", cframe = CFrame.new(2193.862, 32.881, -490.308) },
+    { name = "House 4", cframe = CFrame.new(1646.422, 32.797, -449.143) },
+    { name = "House 5", cframe = CFrame.new(1870.938, 32.881, -466.799) }
+}
+
+local currentHouseIndex = 1
+local isFindingHouse = false
+
+local function teleportHouseTo(cf)
+    local player = game:GetService("Players").LocalPlayer
+    local char = player and player.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        hrp.CFrame = cf
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+    end
+end
+
+local function getClosestHousePrompt()
+    local player = game:GetService("Players").LocalPlayer
+    local hrp = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+
+    local closestPrompt = nil
+    local shortestDistance = math.huge
+
+    local section5 = workspace:FindFirstChild("Section5")
+    local ispy = section5 and section5:FindFirstChild("ISPY")
+    local houses = ispy and ispy:FindFirstChild("Houses")
+
+    if houses then
+        for _, houseFolder in ipairs(houses:GetChildren()) do
+            local playerPart = houseFolder:FindFirstChild("Player")
+            local hrPart = playerPart and playerPart:FindFirstChild("HumanoidRootPart")
+            local prompt = hrPart and hrPart:FindFirstChild("ProximityPrompt")
+
+            if hrPart and prompt then
+                local dist = (hrp.Position - hrPart.Position).Magnitude
+                if dist < 12 and dist < shortestDistance then
+                    shortestDistance = dist
+                    closestPrompt = prompt
+                end
+            end
+        end
+    end
+
+    return closestPrompt
+end
+
+S5Tab.createCustomButton("Find House", "Teleport to House 1 to House 5", function()
+    if isFindingHouse then
+        notify("Find House", "Please wait...", 1.5, "warning")
+        return
+    end
+
+    local player = game:GetService("Players").LocalPlayer
+    local char = player and player.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then
+        notify("Find House", "Character Not Found!", 2, "error")
+        return
+    end
+
+    isFindingHouse = true
+    local houseData = ISPY_HOUSES[currentHouseIndex]
+
+    task.spawn(function()
+        teleportHouseTo(houseData.cframe)
+        task.wait(0.35)
+
+        local prompt = getClosestHousePrompt()
+        if prompt then
+            pcall(function() fireproximityprompt(prompt) end)
+            notify("Find House", "Checked " .. houseData.name .. " & fired prompt!", 2, "success")
+        else
+            local fallbackPrompt = workspace:FindFirstChild("ProximityPrompt", true)
+            if fallbackPrompt and fallbackPrompt:IsA("ProximityPrompt") then
+                pcall(function() fireproximityprompt(fallbackPrompt) end)
+                notify("Find House", "Checked " .. houseData.name .. " (Fallback prompt)", 2, "info")
+            else
+                notify("Find House", "Teleported to " .. houseData.name .. " (No prompt)", 2, "warning")
+            end
+        end
+
+        currentHouseIndex = currentHouseIndex + 1
+        if currentHouseIndex > #ISPY_HOUSES then
+            currentHouseIndex = 1
+        end
+
+        isFindingHouse = false
+    end)
+end)
+
 
 
 -- ====================================================================
