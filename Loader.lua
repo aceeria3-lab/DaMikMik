@@ -238,7 +238,7 @@ elseif table.find(controlIds, currentId) then
     boot("Control Book All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/buk1alltsapter.lua")
     
 elseif table.find(themimicclassids, currentId) then
-    boot("The Mimic Classic All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/ClassicMimic.lua")
+    boot("The Mimic Classic All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/DaMikMik_klasik.lua")
     
 elseif table.find(halloweenIds, currentId) then
     boot("Halloween Trials", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/gm_ht.lua")
