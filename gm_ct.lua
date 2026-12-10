@@ -2168,18 +2168,25 @@ end
 
 local function teleportTo(cf)
     local char = getChar()
-    if char then char:PivotTo(cf) end
+    if char then 
+        char:PivotTo(cf) 
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+        end
+    end
 end
 
 -- ============================================================
--- ESP X AUTO SAFESPOT (Fixed Safe Spot)
+-- ESP X AUTO SAFESPOT (Fixed Safe Spot & Monster Fallback)
 -- ============================================================
 local SAFE_SPOT = CFrame.new(-113.357, -14.238, -90.478) -- 🔒 fixed safe destination
 
 local SafeSpot = {
     enabled      = false,
-    threshold    = 14,     -- trigger distance (Krampus → player)
-    cooldown     = 0.8,
+    threshold    = 25,     -- trigger distance
+    cooldown     = 0.01,    -- Inayos ko nang konti para hindi mag-spam ang teleport
     lastTeleport = 0,
     highlight    = nil,
 }
@@ -2225,20 +2232,25 @@ task.spawn(function()
             end
         end
 
-        -- ---------- AUTO SAFE (Fixed teleport) ----------
+        -- ---------- AUTO SAFE (Fallback Position Check) ----------
         if SafeSpot.enabled then
             pcall(function()
-                local kHRP = krampus and krampus:FindFirstChild("HumanoidRootPart")
+                -- 🔥 FIX: Kung walang HumanoidRootPart si Krampus, hahanapin niya ang Hitbox, Torso, o kahit anong BasePart
+                local kHRP = krampus and (krampus:FindFirstChild("HumanoidRootPart") or krampus:FindFirstChild("Hitbox") or krampus:FindFirstChild("Torso") or krampus:FindFirstChildWhichIsA("BasePart"))
                 local _, myHRP = getChar()
+                
                 if not (kHRP and myHRP) then return end
 
                 local dist = (kHRP.Position - myHRP.Position).Magnitude
 
-                if dist <= SafeSpot.threshold
-                    and (os.clock() - SafeSpot.lastTeleport) > SafeSpot.cooldown then
-
+                if dist <= SafeSpot.threshold and (os.clock() - SafeSpot.lastTeleport) > SafeSpot.cooldown then
                     SafeSpot.lastTeleport = os.clock()
-                    teleportTo(SAFE_SPOT) -- 🎯 fixed destination
+                    
+                    -- 🎯 Teleport & Reset Velocity
+                    teleportTo(SAFE_SPOT) 
+                    
+                    -- 🔥 NOTIFICATION: Para alam mong gumagana siya
+                    notify("Auto Safe", "⚠️ Teleported away from Krampus!", 2, "warning")
                 end
             end)
         end
@@ -2682,7 +2694,6 @@ Quest2Tab.createCustomButton("Sack Toys", "Teleport + hold prompt", function()
 end)
 
 
-
 -- Safe Spot Coordinate
 local SAFE_SPOT_CFRAME = CFrame.new(-113.357, -14.238, -90.478)
 
@@ -2690,7 +2701,8 @@ local SAFE_SPOT_CFRAME = CFrame.new(-113.357, -14.238, -90.478)
 local krampusLockState = {
     active = false,
     connection = nil,
-    origCollisions = {}
+    origCollisions = {},
+    pausedAutoSafe = false -- 🔥 DAGDAG: Para ma-track kung dapat ba nating i-resume ang Auto Safe
 }
 
 -- Helper para i-cancel ang lock at teleport sa safe spot
@@ -2718,6 +2730,13 @@ local function cancelKrampusLock()
     end
     krampusLockState.origCollisions = {}
     krampusLockState.active = false
+
+    -- 🔥 I-RESUME ANG AUTO SAFE SPOT KUNG NAKA-ON DATI
+    if krampusLockState.pausedAutoSafe then
+        if SafeSpot then SafeSpot.enabled = true end
+        krampusLockState.pausedAutoSafe = false
+        notify("Auto Safe", "✅ Auto Safespot Resumed.", 2, "success")
+    end
 end
 
 Quest3Tab.createCustomButton("Lock Krampus | Auto Get Key", "Click 1: Lock & Spam Hold. Click 2: Cancel & Safe Spot.", function()
@@ -2748,6 +2767,13 @@ Quest3Tab.createCustomButton("Lock Krampus | Auto Get Key", "Click 1: Lock & Spa
         return
     end
 
+    -- 🔥 I-PAUSE ANG AUTO SAFE SPOT PARA HINDI KA HATAKIN
+    if SafeSpot and SafeSpot.enabled then
+        SafeSpot.enabled = false
+        krampusLockState.pausedAutoSafe = true
+        notify("Auto Safe", "⏸️ Auto Safespot Paused (Locking Krampus).", 2, "warning")
+    end
+
     -- Noclip: I-save at i-disable collisions
     krampusLockState.origCollisions = {}
     for _, part in ipairs(character:GetDescendants()) do
@@ -2759,7 +2785,7 @@ Quest3Tab.createCustomButton("Lock Krampus | Auto Get Key", "Click 1: Lock & Spa
 
     krampusLockState.active = true
     
-    -- Lock Loop (Gamit yung CFrame.new(0, -10, 0) na nilagay mo)
+    -- Lock Loop
     krampusLockState.connection = RunService.Heartbeat:Connect(function()
         if krampusLockState.active and character.Parent and kHRP.Parent then
             local targetCF = kHRP.CFrame * CFrame.new(0, -15, 5)
@@ -2790,7 +2816,6 @@ Quest3Tab.createCustomButton("Lock Krampus | Auto Get Key", "Click 1: Lock & Spa
                 pcall(function()
                     prompt:InputHoldBegin()
                     
-                    -- Safe wait loop (para kung i-cancel mo, hindi siya mag-stuck sa pag-hold)
                     local elapsed = 0
                     while elapsed < (holdTime + 0.1) and krampusLockState.active do
                         task.wait(0.1)
@@ -2800,7 +2825,6 @@ Quest3Tab.createCustomButton("Lock Krampus | Auto Get Key", "Click 1: Lock & Spa
                     prompt:InputHoldEnd()
                 end)
                 
-                -- Restore prompt settings
                 pcall(function()
                     if prompt and prompt.Parent then
                         prompt.RequiresLineOfSight = origLOS
@@ -2809,7 +2833,7 @@ Quest3Tab.createCustomButton("Lock Krampus | Auto Get Key", "Click 1: Lock & Spa
                 end)
             end
             
-            task.wait(0.1) -- Mabilisang pahinga bago ulitin ang hold
+            task.wait(0.1)
         end
     end)
 end)
@@ -4758,7 +4782,6 @@ end
         S:Init()
     end)
 end
-
 
 
 
