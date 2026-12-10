@@ -247,7 +247,7 @@ elseif table.find(thewitchtrialsids, currentId) then
     boot("The Witch Trials", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/gm_twt.lua")
 
 elseif currentId == 11126398230 then 
-    boot("Nightmare Circus", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/gm_nc.lua")
+    boot("Nightmare Circus", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/gm_nmc.lua")
     
 elseif currentId == 16750505007 then 
     boot("The Mimic X Ken Carson", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/ev_xcrsn.lua")
