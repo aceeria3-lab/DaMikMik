@@ -211,48 +211,48 @@ local themimicclassids = {
 -- PLACE ID MATCHING & EXECUTION
 -- ==========================================
 if currentId == 128715637193371 then 
-    boot("Rage Book 3 Chapter 1", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/RageV2.lua")
+    boot("Rage Book 3 Chapter 1", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/RageV2.lua")
 
 elseif currentId == 8056702588 then  
-    boot("Jealousy Book 2 Chapter 1", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/B2C1V1.lua")
+    boot("Jealousy Book 2 Chapter 1", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/B2C1V1.lua")
 
 elseif currentId == 91058462594174 then 
-    boot("[SA] Rage Book 3 Chapter 1", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/R1SA.lua")
+    boot("[SA] Rage Book 3 Chapter 1", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/R1SA.lua")
 
 elseif currentId == 8311299084 then 
-    boot("Christmas Trials", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/CTV1.lua")
+    boot("Christmas Trials", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/CTV1.lua")
 
 elseif currentId == 96354063422506 then 
-    boot("Jealousy Book 2 Chapter 4", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/B2C4V2.lua")
+    boot("Jealousy Book 2 Chapter 4", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/B2C4V2.lua")
     
 elseif currentId == 15962819441 then 
-    boot("Jealousy Book 2 Chapter 3", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/B2C3V2.lua")
+    boot("Jealousy Book 2 Chapter 3", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/B2C3V2.lua")
     
 elseif currentId == 13489800654 then 
     boot("Jealousy Book 2 Chapter 2", "https://raw.githubusercontent.com/Moymoy21/IOHUB/refs/heads/main/b2c2.txt")
     
 elseif currentId == 15989427413 then 
-    boot("The Mimic Classic Lobby", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/TheMimicClassicLobby.lua")
+    boot("The Mimic Classic Lobby", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/TheMimicClassicLobby.lua")
 
 elseif table.find(controlIds, currentId) then
-    boot("Control Book All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/ControlAllChapter.lua")
+    boot("Control Book All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/ControlAllChapter.lua")
     
 elseif table.find(themimicclassids, currentId) then
-    boot("The Mimic Classic All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/ClassicMimic.lua")
+    boot("The Mimic Classic All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/ClassicMimic.lua")
     
 elseif table.find(halloweenIds, currentId) then
-    boot("Halloween Trials", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/HalloweenTrials.lua")
+    boot("Halloween Trials", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/HalloweenTrials.lua")
 
 elseif table.find(thewitchtrialsids, currentId) then
-    boot("The Witch Trials", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/TheWitchTrials.lua")
+    boot("The Witch Trials", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/TheWitchTrials.lua")
 
 elseif currentId == 11126398230 then 
-    boot("Nightmare Circus", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/nightmarecircus.lua")
+    boot("Nightmare Circus", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/nightmarecircus.lua")
     
 elseif currentId == 16750505007 then 
-    boot("The Mimic X Ken Carson", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/xcarson.lua")
+    boot("The Mimic X Ken Carson", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/xcarson.lua")
 
 -- DEFAULT HUB FALLBACK
 else 
-    boot("Loading Default Loader...", "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/mainlobby.lua")
+    boot("Loading Default Loader...", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/mainlobby.lua")
 end
