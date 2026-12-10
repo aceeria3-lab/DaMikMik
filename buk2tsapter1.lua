@@ -3731,10 +3731,10 @@ S3Tab.createCustomButton("Auto Draw", "Detects TraceA or TraceB and fires via Co
     local traceType = ""
 
     if closestPad:FindFirstChild("TraceA") then
-        targetUrl = "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/TraceA.json"
+        targetUrl = "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/TraceA.json"
         traceType = "TraceA"
     elseif closestPad:FindFirstChild("TraceB") then
-        targetUrl = "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/TraceB.json"
+        targetUrl = "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/TraceB.json"
         traceType = "TraceB"
     end
 
