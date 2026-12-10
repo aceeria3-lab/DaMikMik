@@ -232,10 +232,10 @@ elseif currentId == 13489800654 then
     boot("Jealousy Book 2 Chapter 2", "https://raw.githubusercontent.com/Moymoy21/IOHUB/refs/heads/main/b2c2.txt")
     
 elseif currentId == 15989427413 then 
-    boot("The Mimic Classic Lobby", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/DaMikMikLobby_klasik.lua")
+    boot("The Mimic Classic Lobby", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/DaMikMikLobby_C.lua")
 
 elseif table.find(controlIds, currentId) then
-    boot("Control Book All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/ControlAllChapter.lua")
+    boot("Control Book All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/buk1tsapterall.lua")
     
 elseif table.find(themimicclassids, currentId) then
     boot("The Mimic Classic All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/ClassicMimic.lua")
@@ -254,5 +254,5 @@ elseif currentId == 16750505007 then
 
 -- DEFAULT HUB FALLBACK
 else 
-    boot("Loading Default Loader...", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/DaMikMiKLobi.lua")
+    boot("Loading Default Loader...", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/DaMikMiKLobi_M.lua")
 end
