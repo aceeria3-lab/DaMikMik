@@ -254,5 +254,5 @@ elseif currentId == 16750505007 then
 
 -- DEFAULT HUB FALLBACK
 else 
-    boot("Loading Default Loader...", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/DaMikMiKLobi_M.lua")
+    boot("Loading Default Loader...", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/DaMikMikLobi_M.lua")
 end
