@@ -235,7 +235,7 @@ elseif currentId == 15989427413 then
     boot("The Mimic Classic Lobby", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/DaMikMikLobby_C.lua")
 
 elseif table.find(controlIds, currentId) then
-    boot("Control Book All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/buk1tsapterall.lua")
+    boot("Control Book All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/buk1alltsapter.lua")
     
 elseif table.find(themimicclassids, currentId) then
     boot("The Mimic Classic All Chapters", "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/ClassicMimic.lua")
