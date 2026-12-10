@@ -3456,7 +3456,7 @@ end
 
 -- AUTO-LOAD VIA GITHUB HTTPGET
 task.spawn(function()
-    local githubUrl = "https://raw.githubusercontent.com/aceeria3-lab/TheMimic/refs/heads/main/IOHUB_PureMacroV2.lua"
+    local githubUrl = "https://raw.githubusercontent.com/aceeria3-lab/DaMikMik/refs/heads/main/buk2tsapter4pathway.lua"
     
     local success, rawData = pcall(function()
         return game:HttpGet(githubUrl)
