@@ -5805,13 +5805,38 @@ end)
 
 --]]
 
--- ====================================================================
--- SECTION 5 TAB: AUTO FIRE PROMPT TOGGLE
--- ====================================================================
+-- 🔥 FIXED HELPER: Hahanapin yung toggle sa CoreGui at PlayerGui
+local function forceToggleOff(toggleTitle)
+    local searchRoots = {
+        (gethui and gethui() or game:GetService("CoreGui")), -- Yung mismong IOHUB UI mo
+        game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+    }
+    
+    for _, root in ipairs(searchRoots) do
+        if root then
+            for _, gui in ipairs(root:GetDescendants()) do
+                if gui:IsA("TextButton") then
+                    local lbl = gui:FindFirstChildOfClass("TextLabel")
+                    if lbl and lbl.Text == toggleTitle then
+                        -- Nahanap na! Pindutin ang click event para mag-animate pabalik
+                        if firesignal then
+                            pcall(firesignal, gui.MouseButton1Click)
+                        else
+                            pcall(function() gui:Activate() end)
+                        end
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
 local autoFirePromptTabActive = false
 local autoFirePromptTask = nil
 
-S55Tab.createToggle("Auto Fire Prompt", "Automatically fire ProximityPrompts in workspace", function(state)
+S55Tab.createToggle("Auto Fire Prompt", "Fires prompts ONLY if BossFight GUI is enabled", function(state)
     autoFirePromptTabActive = state
 
     if autoFirePromptTask then
@@ -5828,6 +5853,19 @@ S55Tab.createToggle("Auto Fire Prompt", "Automatically fire ProximityPrompts in 
 
     autoFirePromptTask = task.spawn(function()
         while autoFirePromptTabActive do
+            local playerGui = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+            local bossGui = playerGui and playerGui:FindFirstChild("BossFight")
+            
+            if not (bossGui and bossGui.Enabled) then
+                notify("Auto Fire Prompt", "BossFight ended! Auto-disabling toggle.", 2, "warning")
+                
+                -- I-trigger yung force toggle off
+                forceToggleOff("Auto Fire Prompt")
+                
+                autoFirePromptTabActive = false -- Force stop yung loop
+                break
+            end
+
             pcall(function()
                 for _, d in ipairs(workspace:GetDescendants()) do
                     if d:IsA("ProximityPrompt") then
@@ -5836,10 +5874,12 @@ S55Tab.createToggle("Auto Fire Prompt", "Automatically fire ProximityPrompts in 
                     end
                 end
             end)
+            
             task.wait(0.2)
         end
     end)
 end)
+
 
 
 
