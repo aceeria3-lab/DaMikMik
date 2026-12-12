@@ -4,7 +4,7 @@
 local OWNER_USERNAME = "Moymoy212000"      -- case-insensitive
 local OWNER_USERID   = 0                    -- (optional) ilagay actual userId para foolproof
 local OWNER_DISPLAY  = "Owner"
-local VERIFIED_ICON  = "rbxassetid://6031075929" -- palitan kung may prefer ka
+local VERIFIED_ICON  = "rbxassetid://115069706142917" -- palitan kung may prefer ka
 
 local function isOwner(name, uid)
     if OWNER_USERID > 0 and uid and tonumber(uid) == OWNER_USERID then
