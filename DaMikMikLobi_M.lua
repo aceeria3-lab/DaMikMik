@@ -1,4 +1,4 @@
---v3
+-- V1
 
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
@@ -6,12 +6,13 @@ local TweenService = game:GetService("TweenService")
 local StarterGui = game:GetService("StarterGui")
 local Workspace = game:GetService("Workspace")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 
 local localPlayer = Players.LocalPlayer or Players:GetPropertyChangedSignal("LocalPlayer"):Wait() or Players.LocalPlayer
 
-----------------------------------------------------
--- ICON LOADER
-----------------------------------------------------
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+
 local ICONS_URL = "https://raw.githubusercontent.com/Footagesus/Icons/main/gravity/dist/Icons.lua"
 local ICON_TABLE = {}
 
@@ -36,12 +37,11 @@ local function getIcon(name)
     return id
 end
 
-----------------------------------------------------
--- MAIN SCREEN GUI
-----------------------------------------------------
+
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "UniversalMenuGui_Delta"
 screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 if gethui then
@@ -53,54 +53,12 @@ else
     screenGui.Parent = CoreGui
 end
 
-----------------------------------------------------
--- NOTIFICATION SYSTEM
-----------------------------------------------------
-local function showNotification(message)
-    local notifFrame = Instance.new("Frame")
-    notifFrame.Size = UDim2.new(0, 220, 0, 40)
-    notifFrame.Position = UDim2.new(1, -235, 1, -60)
-    notifFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-    notifFrame.BackgroundTransparency = 0.2
-    notifFrame.BorderSizePixel = 0
-    notifFrame.ZIndex = 999
-    notifFrame.Parent = screenGui
 
-    local nCorner = Instance.new("UICorner")
-    nCorner.CornerRadius = UDim.new(0, 8)
-    nCorner.Parent = notifFrame
-
-    local nStroke = Instance.new("UIStroke")
-    nStroke.Color = Color3.fromRGB(150, 30, 50)
-    nStroke.Thickness = 1
-    nStroke.Parent = notifFrame
-
-    local nText = Instance.new("TextLabel")
-    nText.Size = UDim2.new(1, 0, 1, 0)
-    nText.BackgroundTransparency = 1
-    nText.Text = message
-    nText.TextColor3 = Color3.fromRGB(255, 255, 255)
-    nText.Font = Enum.Font.GothamBold
-    nText.TextSize = 11
-    nText.ZIndex = 1000
-    nText.Parent = notifFrame
-
-    task.delay(2, function()
-        local tw = TweenService:Create(notifFrame, TweenInfo.new(0.5), {BackgroundTransparency = 1})
-        tw:Play()
-        TweenService:Create(nText, TweenInfo.new(0.5), {TextTransparency = 1}):Play()
-        tw.Completed:Connect(function() notifFrame:Destroy() end)
-    end)
-end
-
-----------------------------------------------------
--- MAIN CONTAINER WINDOW
-----------------------------------------------------
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
 mainFrame.Size = UDim2.new(0, 480, 0, 350)
 mainFrame.Position = UDim2.new(0.5, -240, 0.5, -175)
-mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+mainFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255) -- [BINAGO] Puti para lumabas nang tama ang gradient
 mainFrame.BackgroundTransparency = 0
 mainFrame.BorderSizePixel = 0
 mainFrame.Active = true
@@ -108,13 +66,23 @@ mainFrame.ClipsDescendants = true
 mainFrame.Visible = false
 mainFrame.Parent = screenGui
 
+
+
+local mainGradient = Instance.new("UIGradient")
+
+mainGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(15, 15, 15)), -- Mas madilim
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 5, 5))
+})
+
+mainGradient.Rotation = 90
+mainGradient.Parent = mainFrame
+
 local mainCorner = Instance.new("UICorner")
 mainCorner.CornerRadius = UDim.new(0, 16)
 mainCorner.Parent = mainFrame
 
-----------------------------------------------------
--- FLOATING TOGGLE IMAGE BUTTON
-----------------------------------------------------
+
 local toggleButton = Instance.new("ImageButton")
 toggleButton.Name = "MenuToggleButton"
 toggleButton.Size = UDim2.new(0, 68, 0, 68)
@@ -125,9 +93,7 @@ toggleButton.ImageColor3 = Color3.fromRGB(255, 255, 255)
 toggleButton.Active = true
 toggleButton.Parent = screenGui
 
-----------------------------------------------------
--- DRAGGING FEATURE
-----------------------------------------------------
+
 local function makeDraggable(frame)
     local dragging, dragInput, dragStart, startPos
     local function update(input)
@@ -154,9 +120,7 @@ local function makeDraggable(frame)
     end)
 end
 
-----------------------------------------------------
--- TOP WINDOW CONTROL DOTS
-----------------------------------------------------
+
 local controlsFrame = Instance.new("Frame")
 controlsFrame.Name = "Controls"
 controlsFrame.Size = UDim2.new(0, 72, 0, 20)
@@ -199,8 +163,9 @@ logo.Image = "rbxassetid://10840244199"
 logo.ImageColor3 = Color3.fromRGB(255, 30, 30)
 logo.Parent = mainFrame
 
+
 ----------------------------------------------------
--- TOGGLE LOGIC
+-- TOGGLE LOGIC & MOUSE UNLOCK (PC)
 ----------------------------------------------------
 local isMenuOpen = false
 local isTweening = false
@@ -208,6 +173,10 @@ local isTweening = false
 local function minimizeToButton()
     if isTweening then return end
     isTweening = true
+
+    -- Kapag isinara ang menu, ibalik sa lock ang mouse (para makapaglaro)
+    UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+    UserInputService.MouseIconEnabled = false
 
     local fadeInfo = TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
     TweenService:Create(titleLabel, fadeInfo, {TextTransparency = 1}):Play()
@@ -237,6 +206,9 @@ local function openMenu()
     mainFrame.Size = UDim2.new(0, 480, 0, 0)
     mainFrame.Position = UDim2.new(0.5, -240, 0.5, 0)
 
+    -- Ipapakita ang mouse pagbukas ng menu
+    UserInputService.MouseIconEnabled = true
+
     titleLabel.TextTransparency = 1
     logo.ImageTransparency = 1
     mainCorner.CornerRadius = UDim.new(0, 0)
@@ -260,10 +232,40 @@ local function openMenu()
     end)
 end
 
-toggleButton.MouseButton1Click:Connect(function()
-    if isMenuOpen then minimizeToButton() else openMenu() end
+local function toggleMenu()
+    if isTweening then return end
+    if isMenuOpen then 
+        minimizeToButton() 
+    else 
+        openMenu() 
+    end
+end
+
+-- [MAHALAGANG DAGDAG] Loop para pwersahin ang mouse na lumabas kahit i-lock ng game (Shift Lock)
+RunService.RenderStepped:Connect(function()
+    if isMenuOpen then
+        -- Kung nakabukas ang menu, pilitin ang mouse na maging free (Default)
+        if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
+            UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+        end
+    end
 end)
 
+-- Mouse click sa floating button
+toggleButton.MouseButton1Click:Connect(toggleMenu)
+
+-- Keyboard Shortcut (Z key para sa Menu at Mouse)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end 
+    
+    if input.KeyCode == Enum.KeyCode.Z then
+        if not UserInputService:GetFocusedTextBox() then
+            toggleMenu() -- Ito na ang bahala mag-open/close at mag-unlock/lock ng mouse
+        end
+    end
+end)
+
+-- Window control dots (red, yellow, green)
 for _, dot in ipairs(controlsFrame:GetChildren()) do
     if dot:IsA("TextButton") then
         dot.MouseButton1Click:Connect(minimizeToButton)
@@ -273,14 +275,21 @@ end
 makeDraggable(mainFrame)
 makeDraggable(toggleButton)
 
+
 ----------------------------------------------------
 -- NAVIGATION & PAGES SETUP
 ----------------------------------------------------
-local sidebar = Instance.new("Frame")
+-- BINAGO: Height ng sidebar (-130) para may space sa bottom panel
+local sidebar = Instance.new("ScrollingFrame")
 sidebar.Name = "Sidebar"
-sidebar.Size = UDim2.new(0, 160, 1, -60)
+sidebar.Size = UDim2.new(0, 160, 1, -130) 
 sidebar.Position = UDim2.new(0, 10, 0, 50)
 sidebar.BackgroundTransparency = 1
+sidebar.BorderSizePixel = 0
+sidebar.ScrollBarThickness = 0
+sidebar.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80)
+sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
+sidebar.ScrollingDirection = Enum.ScrollingDirection.Y
 sidebar.Parent = mainFrame
 
 local uiListSide = Instance.new("UIListLayout")
@@ -288,13 +297,44 @@ uiListSide.Padding = UDim.new(0, 8)
 uiListSide.SortOrder = Enum.SortOrder.LayoutOrder
 uiListSide.Parent = sidebar
 
+uiListSide:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    sidebar.CanvasSize = UDim2.new(0, 0, 0, uiListSide.AbsoluteContentSize.Y)
+end)
+
+-- BAGONG DAGDAG: Bottom Panel para sa Icon Buttons
+local bottomPanel = Instance.new("Frame")
+bottomPanel.Name = "BottomPanel"
+bottomPanel.Size = UDim2.new(0, 160, 0, 50)
+bottomPanel.Position = UDim2.new(0, 10, 1, -60) -- Nasa pinaka-ilalim
+bottomPanel.BackgroundTransparency = 1
+bottomPanel.Parent = mainFrame
+
+local bottomLayout = Instance.new("UIListLayout")
+bottomLayout.FillDirection = Enum.FillDirection.Horizontal
+bottomLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+bottomLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+bottomLayout.Padding = UDim.new(0, 10)
+bottomLayout.Parent = bottomPanel
+
+
 local contentFrame = Instance.new("Frame")
 contentFrame.Name = "ContentFrame"
-contentFrame.Size = UDim2.new(1, -195, 1, -55)
-contentFrame.Position = UDim2.new(0, 180, 0, 40)
-contentFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-contentFrame.BackgroundTransparency = 0.4
+contentFrame.Size = UDim2.new(1, -190, 1, -70)
+contentFrame.Position = UDim2.new(0, 180, 0, 50)
+contentFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255) 
+contentFrame.BackgroundTransparency = 0 
 contentFrame.Parent = mainFrame
+
+
+local contentGradient = Instance.new("UIGradient")
+
+contentGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 24, 24)), 
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 12))
+})
+
+contentGradient.Rotation = 90
+contentGradient.Parent = contentFrame
 
 local contentCorner = Instance.new("UICorner")
 contentCorner.CornerRadius = UDim.new(0, 12)
@@ -306,15 +346,22 @@ local activeTab = nil
 
 local function createPageContainer()
     local scrollPage = Instance.new("ScrollingFrame")
-    scrollPage.Size = UDim2.new(1, -10, 1, -15)
-    scrollPage.Position = UDim2.new(0, 5, 0, 10)
+    scrollPage.Size = UDim2.new(1, 0, 1, 0)
+    scrollPage.Position = UDim2.new(0, 0, 0, 0)
     scrollPage.BackgroundTransparency = 1
     scrollPage.BorderSizePixel = 0
     scrollPage.CanvasSize = UDim2.new(0, 0, 0, 0)
-    scrollPage.ScrollBarThickness = 2
+    scrollPage.ScrollBarThickness = 0
     scrollPage.ScrollBarImageColor3 = Color3.fromRGB(80, 80, 80)
     scrollPage.Visible = false
     scrollPage.Parent = contentFrame
+
+    local scrollPadding = Instance.new("UIPadding")
+    scrollPadding.PaddingLeft = UDim.new(0, 10)
+    scrollPadding.PaddingRight = UDim.new(0, 10)
+    scrollPadding.PaddingTop = UDim.new(0, 10)
+    scrollPadding.PaddingBottom = UDim.new(0, 10)
+    scrollPadding.Parent = scrollPage
 
     local uiListContent = Instance.new("UIListLayout")
     uiListContent.Padding = UDim.new(0, 10)
@@ -334,31 +381,114 @@ local function switchTab(tabName)
         if name == tabName then
             btnElements.Button.BackgroundTransparency = 0.9
             btnElements.Icon.ImageColor3 = Color3.fromRGB(255, 100, 120)
-            btnElements.Label.TextColor3 = Color3.fromRGB(255, 255, 255)
+            if btnElements.Label then btnElements.Label.TextColor3 = Color3.fromRGB(255, 255, 255) end
             if btnElements.Stroke then btnElements.Stroke.Enabled = true end
             pages[name].Visible = true
+
+            -- [BAGONG DAGDAG] Kapag pinindot yung Global Chat, i-reset yung badge
+            if name == "GlobalChat" and btnElements.Badge then
+                _G.GlobalChatUnread = 0
+                btnElements.Badge.Visible = false
+                btnElements.Badge.Text = "0"
+            end
+
         else
             btnElements.Button.BackgroundTransparency = 1
             btnElements.Icon.ImageColor3 = Color3.fromRGB(180, 180, 180)
-            btnElements.Label.TextColor3 = Color3.fromRGB(180, 180, 180)
+            if btnElements.Label then btnElements.Label.TextColor3 = Color3.fromRGB(180, 180, 180) end
             if btnElements.Stroke then btnElements.Stroke.Enabled = false end
             pages[name].Visible = false
+
+            -- [BAGONG DAGDAG] Kapag lumipat sa ibang tab, ibalik yung badge kung may unread
+            if name == "GlobalChat" and btnElements.Badge and _G.GlobalChatUnread > 0 then
+                btnElements.Badge.Text = tostring(_G.GlobalChatUnread)
+                btnElements.Badge.Visible = true
+            end
         end
     end
     activeTab = tabName
+end
 
-    if tabName == "Lanterns" and _G.RefreshLanternsFunc then
-        _G.RefreshLanternsFunc()
+_G.GlobalChatUnread = 0
+
+local function AddUnreadMessage()
+    -- Magdadagdag lang kung HINDI naka-open yung Global Chat
+    if activeTab ~= "GlobalChat" then
+        _G.GlobalChatUnread = _G.GlobalChatUnread + 1
+        
+        local chatTab = tabs["GlobalChat"]
+        if chatTab and chatTab.Badge then
+            chatTab.Badge.Text = tostring(_G.GlobalChatUnread)
+            chatTab.Badge.Visible = true
+        end
     end
 end
 
-local function createSidebarTab(name, iconSource, order)
+
+-- BAGONG FUNCTION: Para sa Icon-only Buttons sa ilalim (Walang 'local' para global)
+function createLeftUnderPanel(name, iconSource)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 45, 0, 45)
+    btn.BackgroundTransparency = 1
+    btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Text = ""
+
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 10)
+    btnCorner.Parent = btn
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(150, 20, 40)
+    stroke.Thickness = 1
+    stroke.Transparency = 0.5
+    stroke.Enabled = false
+    stroke.Parent = btn
+
+    local iconId = iconSource
+    if not iconSource:match("^rbxasset") and not iconSource:match("^rbxthumb") then
+        iconId = getIcon(iconSource)
+    end
+
+    local icon = Instance.new("ImageLabel")
+    icon.Size = UDim2.new(0, 26, 0, 26)
+    icon.Position = UDim2.new(0.5, -13, 0.5, -13)
+    icon.BackgroundTransparency = 1
+    icon.Image = iconId
+    icon.ImageColor3 = Color3.fromRGB(180, 180, 180)
+    icon.Parent = btn
+
+    -- Notification Badge
+    local badge = Instance.new("TextLabel")
+    badge.Name = "NotificationBadge"
+    badge.Size = UDim2.new(0, 18, 0, 18)
+    badge.Position = UDim2.new(1, -9, 0, -9)
+    badge.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+    badge.TextColor3 = Color3.fromRGB(255, 255, 255)
+    badge.Font = Enum.Font.GothamBold
+    badge.TextSize = 10
+    badge.Text = "0"
+    badge.Visible = false
+    badge.ZIndex = 2
+    badge.Parent = btn
+
+    local badgeCorner = Instance.new("UICorner")
+    badgeCorner.CornerRadius = UDim.new(1, 0)
+    badgeCorner.Parent = badge
+
+    btn.MouseButton1Click:Connect(function() switchTab(name) end)
+    btn.Parent = bottomPanel
+
+    -- Isama natin yung Badge sa tabs table
+    tabs[name] = {Button = btn, Icon = icon, Label = nil, Stroke = stroke, Badge = badge}
+    pages[name] = createPageContainer()
+end
+
+local function createSidebarTab(name, iconSource)
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 0, 36)
     btn.BackgroundTransparency = 1
     btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
     btn.Text = ""
-    btn.LayoutOrder = order
 
     local btnCorner = Instance.new("UICorner")
     btnCorner.CornerRadius = UDim.new(0, 8)
@@ -402,186 +532,1806 @@ local function createSidebarTab(name, iconSource, order)
     pages[name] = createPageContainer()
 end
 
-----------------------------------------------------
--- NOTIFY HELPER
-----------------------------------------------------
-local function notify(title, text, duration)
-    StarterGui:SetCore("SendNotification", {
-        Title = title,
-        Text = text,
-        Duration = duration or 3
-    })
+
+local TweenService = TweenService or game:GetService("TweenService")
+
+
+local ICON_PRESETS = {
+    success = {
+        image     = getIcon("check") or "rbxassetid://10723345479",
+        iconColor = Color3.fromRGB(100, 220, 150),
+        boxColor  = Color3.fromRGB(25, 35, 30),
+        barColor  = Color3.fromRGB(100, 220, 150),
+    },
+    error = {
+        image     = getIcon("xmark") or "rbxassetid://10747384394",
+        iconColor = Color3.fromRGB(255, 100, 100),
+        boxColor  = Color3.fromRGB(45, 20, 20),
+        barColor  = Color3.fromRGB(255, 100, 100),
+    },
+    alarm = {
+        image     = getIcon("alarm") or "rbxassetid://103714651740365",
+        iconColor = Color3.fromRGB(255, 200, 80),
+        boxColor  = Color3.fromRGB(45, 38, 20),
+        barColor  = Color3.fromRGB(255, 200, 80),
+    },
+    info = {
+        image     = getIcon("bell") or "rbxassetid://78246583582436",
+        iconColor = Color3.fromRGB(100, 180, 255),
+        boxColor  = Color3.fromRGB(20, 30, 45),
+        barColor  = Color3.fromRGB(100, 180, 255),
+    },
+}
+
+
+local function detectType(title, subtitle, explicit)
+    if explicit and ICON_PRESETS[explicit] then return explicit end
+    local s = string.lower(tostring(title or "") .. " | " .. tostring(subtitle or ""))
+    if s:find("success") then return "success" end
+    if s:find("error") or s:find("fail") or s:find("not found") or s:find("invalid") then return "error" end
+    if s:find("warning") or s:find("warn") or s:find("alert") then return "warning" end
+    return "info"
 end
 
-----------------------------------------------------
--- CUSTOM BUTTON
-----------------------------------------------------
-local function createCustomButton(pageName, title, description, callback, order)
-    local targetPage = pages[pageName]
+local notifContainer = Instance.new("Frame")
+notifContainer.Name = "NotifContainer"
+notifContainer.Size = UDim2.new(0, 300, 1, 0)
+notifContainer.Position = UDim2.new(1, -320, 0, 20)
+notifContainer.BackgroundTransparency = 1
+notifContainer.Active = false
+notifContainer.Parent = screenGui
+
+local notifLayout = Instance.new("UIListLayout")
+notifLayout.SortOrder = Enum.SortOrder.LayoutOrder
+notifLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+notifLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+notifLayout.Padding = UDim.new(0, 8)
+notifLayout.Parent = notifContainer
+
+local function showCustomNotification(titleText, subtitleText, duration, iconType)
+    duration = duration or 3
+    local ntype  = detectType(titleText, subtitleText, iconType)
+    local preset = ICON_PRESETS[ntype]
+
+    local notif = Instance.new("Frame")
+    notif.Size = UDim2.new(0, 280, 0, 60)
+    notif.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    notif.BorderSizePixel = 0
+    notif.ZIndex = 999
+    notif.Parent = notifContainer
+
+    local nCorner = Instance.new("UICorner")
+    nCorner.CornerRadius = UDim.new(0, 10)
+    nCorner.Parent = notif
+
+    local nStroke = Instance.new("UIStroke")
+    nStroke.Color = Color3.fromRGB(45, 45, 45)
+    nStroke.Thickness = 1
+    nStroke.Parent = notif
+
+
+    local iconBox = Instance.new("Frame")
+    iconBox.Size = UDim2.new(0, 32, 0, 32)
+    iconBox.Position = UDim2.new(0, 12, 0.5, -16)
+    iconBox.BackgroundColor3 = preset.boxColor
+    iconBox.Parent = notif
+
+    local iCorner = Instance.new("UICorner")
+    iCorner.CornerRadius = UDim.new(0, 8)
+    iCorner.Parent = iconBox
+
+    local iconImg = Instance.new("ImageLabel")
+    iconImg.Size = UDim2.new(0, 16, 0, 16)
+    iconImg.Position = UDim2.new(0.5, -8, 0.5, -8)
+    iconImg.BackgroundTransparency = 1
+    iconImg.Image = preset.image
+    iconImg.ImageColor3 = preset.iconColor
+    iconImg.Parent = iconBox
+
+
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Size = UDim2.new(1, -55, 0, 16)
+    titleLbl.Position = UDim2.new(0, 52, 0, 10)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = titleText
+    titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextSize = 13
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.Parent = notif
+
+
+    local subLbl = Instance.new("TextLabel")
+    subLbl.Size = UDim2.new(1, -55, 0, 14)
+    subLbl.Position = UDim2.new(0, 52, 0, 26)
+    subLbl.BackgroundTransparency = 1
+    subLbl.Text = subtitleText
+    subLbl.TextColor3 = Color3.fromRGB(160, 160, 160)
+    subLbl.Font = Enum.Font.Gotham
+    subLbl.TextSize = 11
+    subLbl.TextXAlignment = Enum.TextXAlignment.Left
+    subLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    subLbl.Parent = notif
+
+
+    local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(1, -24, 0, 3)
+    barBg.Position = UDim2.new(0, 12, 1, -7)
+    barBg.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    barBg.BorderSizePixel = 0
+    barBg.Parent = notif
+
+    local bgCorner = Instance.new("UICorner")
+    bgCorner.CornerRadius = UDim.new(1, 0)
+    bgCorner.Parent = barBg
+
+    local barFill = Instance.new("Frame")
+    barFill.Size = UDim2.new(1, 0, 1, 0)
+    barFill.BackgroundColor3 = preset.barColor
+    barFill.BorderSizePixel = 0
+    barFill.Parent = barBg
+
+    local fillCorner = Instance.new("UICorner")
+    fillCorner.CornerRadius = UDim.new(1, 0)
+    fillCorner.Parent = barFill
+
+
+    notif.Position = UDim2.new(0, 300, 0, 0)
+    TweenService:Create(notif, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0, 0, 0, 0)
+    }):Play()
+
+    TweenService:Create(barFill, TweenInfo.new(duration, Enum.EasingStyle.Linear), {
+        Size = UDim2.new(0, 0, 1, 0)
+    }):Play()
+
+
+    task.delay(duration, function()
+        local fadeOut = TweenService:Create(notif, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
+            BackgroundTransparency = 1,
+            Position = UDim2.new(0, 300, 0, 0)
+        })
+        TweenService:Create(nStroke,   TweenInfo.new(0.3), {Transparency = 1}):Play()
+        TweenService:Create(titleLbl,  TweenInfo.new(0.3), {TextTransparency = 1}):Play()
+        TweenService:Create(subLbl,    TweenInfo.new(0.3), {TextTransparency = 1}):Play()
+        TweenService:Create(iconBox,   TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+        TweenService:Create(iconImg,   TweenInfo.new(0.3), {ImageTransparency = 1}):Play()
+        TweenService:Create(barBg,     TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+        TweenService:Create(barFill,   TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+
+        fadeOut:Play()
+        fadeOut.Completed:Connect(function()
+            notif:Destroy()
+        end)
+    end)
+end
+
+local function notify(title, text, duration, notifType)
+    showCustomNotification(title, text, duration, notifType)
+end
+
+
+local function createToggle(pageName, title, description, callback, customParent)
+    local targetPage = customParent or pages[pageName]
     if not targetPage then return end
 
-    local actionBtn = Instance.new("TextButton")
-    actionBtn.Name = title .. "_CustomRectangle"
-    actionBtn.Size = UDim2.new(0.92, 0, 0, 55)
-    actionBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
-    actionBtn.BackgroundTransparency = 0.4
-    actionBtn.Text = ""
-    actionBtn.AutoButtonColor = true
-    actionBtn.LayoutOrder = order or 0  -- ✅ ITO YUNG DINAGDAG PARA UMORDER NANG TAMA
+    local row = Instance.new("TextButton")
+    row.Size = UDim2.new(1, 0, 0, 40) 
+    row.BackgroundColor3 = Color3.fromRGB(28, 28, 28) 
+    row.BackgroundTransparency = 1 
+    row.Text = ""
+    row.AutoButtonColor = false
     
-    local btnCorner = Instance.new("UICorner")
-    btnCorner.CornerRadius = UDim.new(0, 6)
-    btnCorner.Parent = actionBtn
-
-    local padding = Instance.new("UIPadding")
-    padding.PaddingLeft = UDim.new(0, 15)
-    padding.PaddingRight = UDim.new(0, 15)
-    padding.Parent = actionBtn
-
+    local rowCorner = Instance.new("UICorner")
+    rowCorner.CornerRadius = UDim.new(0, 8)
+    rowCorner.Parent = row
+    
     local titleLabel = Instance.new("TextLabel")
-    titleLabel.Size = UDim2.new(0.7, 0, 0, 18)
-    titleLabel.Position = UDim2.new(0, 0, 0, 8)
+    titleLabel.Size = UDim2.new(1, -60, 1, 0) 
+    titleLabel.Position = UDim2.new(0, 0, 0, 0) 
     titleLabel.BackgroundTransparency = 1
     titleLabel.Text = title
     titleLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
-    titleLabel.Font = Enum.Font.GothamBold
-    titleLabel.TextSize = 13
+    titleLabel.Font = Enum.Font.GothamMedium
+    titleLabel.TextSize = 14
     titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+    titleLabel.Parent = row
+    
+    local toggleBtn = Instance.new("Frame")
+    toggleBtn.Size = UDim2.new(0, 42, 0, 22)
+    toggleBtn.Position = UDim2.new(1, -42, 0.5, -11)
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60) -- Gray toggle off
+    
+    local tCorner = Instance.new("UICorner")
+    tCorner.CornerRadius = UDim.new(1, 0)
+    tCorner.Parent = toggleBtn
+    
+    local indicator = Instance.new("Frame")
+    indicator.Size = UDim2.new(0, 18, 0, 18)
+    indicator.Position = UDim2.new(0, 2, 0.5, -9)
+    indicator.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    
+    local iCorner = Instance.new("UICorner")
+    iCorner.CornerRadius = UDim.new(1, 0)
+    iCorner.Parent = indicator
+    indicator.Parent = toggleBtn
+    
+    local enabled = false
+    local tweenInfo = TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+    
+    local function toggleState()
+        enabled = not enabled
+        if enabled then
+            TweenService:Create(toggleBtn, tweenInfo, {BackgroundColor3 = Color3.fromRGB(0, 170, 255)}):Play() -- Accent Blue
+            TweenService:Create(indicator, tweenInfo, {Position = UDim2.new(1, -20, 0.5, -9), BackgroundColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+        else
+            TweenService:Create(toggleBtn, tweenInfo, {BackgroundColor3 = Color3.fromRGB(60, 60, 60)}):Play()
+            TweenService:Create(indicator, tweenInfo, {Position = UDim2.new(0, 2, 0.5, -9), BackgroundColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+        end
+        if callback then callback(enabled) end
+    end
+
+    row.MouseButton1Click:Connect(toggleState)
+    
+    row.MouseEnter:Connect(function()
+        TweenService:Create(row, TweenInfo.new(0.2), {BackgroundTransparency = 0.8}):Play()
+    end)
+    row.MouseLeave:Connect(function()
+        TweenService:Create(row, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
+    end)
+    
+    toggleBtn.Parent = row
+    row.Parent = targetPage
+end
+
+
+local function createSlider(pageName, title, minValue, maxValue, defaultVal, callback, customParent)
+    local targetPage = customParent or pages[pageName]
+    if not targetPage then return end
+
+    local currentVal = defaultVal or minValue
+
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, 0, 0, 40)
+    row.BackgroundTransparency = 1
+    row.Parent = targetPage
+
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Size = UDim2.new(0, 95, 1, 0)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = title
+    titleLbl.TextColor3 = Color3.fromRGB(240, 240, 240)
+    titleLbl.Font = Enum.Font.GothamMedium
+    titleLbl.TextSize = 14
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.Parent = row
+
+    local trackFrame = Instance.new("Frame")
+    trackFrame.Size = UDim2.new(1, -165, 0, 6)
+    trackFrame.Position = UDim2.new(0, 95, 0.5, -3)
+    trackFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50) -- Darker gray track
+    trackFrame.BorderSizePixel = 0
+    trackFrame.Parent = row
+    
+    local trackCorner = Instance.new("UICorner")
+    trackCorner.CornerRadius = UDim.new(1, 0)
+    trackCorner.Parent = trackFrame
+
+    local fillFrame = Instance.new("Frame")
+    fillFrame.Size = UDim2.new(0, 0, 1, 0)
+    fillFrame.BackgroundColor3 = Color3.fromRGB(100, 150, 255) -- Accent Blue
+    fillFrame.BorderSizePixel = 0
+    fillFrame.Parent = trackFrame
+    
+    local fillCorner = Instance.new("UICorner")
+    fillCorner.CornerRadius = UDim.new(1, 0)
+    fillCorner.Parent = fillFrame
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0, 16, 0, 16)
+    knob.Position = UDim2.new(0, 0, 0.5, -8)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.Parent = trackFrame
+    
+    local knobCorner = Instance.new("UICorner")
+    knobCorner.CornerRadius = UDim.new(1, 0)
+    knobCorner.Parent = knob
+
+    local valBtn = Instance.new("TextButton")
+    valBtn.Size = UDim2.new(0, 55, 0, 28) 
+    valBtn.Position = UDim2.new(1, -55, 0.5, -14)
+    valBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28) -- Dark gray button
+    valBtn.Text = (currentVal == minValue) and "Off" or tostring(currentVal)
+    valBtn.TextColor3 = (currentVal == minValue) and Color3.fromRGB(200, 200, 200) or Color3.fromRGB(255, 255, 255)
+    valBtn.Font = Enum.Font.GothamBold
+    valBtn.TextSize = 13
+    valBtn.Parent = row
+
+    local valCorner = Instance.new("UICorner")
+    valCorner.CornerRadius = UDim.new(0, 8)
+    valCorner.Parent = valBtn
+    
+    local valStroke = Instance.new("UIStroke")
+    valStroke.Color = Color3.fromRGB(45, 45, 45) -- Darker stroke
+    valStroke.Parent = valBtn
+
+    local dragging = false
+    
+    local function updateSlider(inputX)
+        local trackPos = trackFrame.AbsolutePosition.X
+        local trackSize = trackFrame.AbsoluteSize.X
+        local percentage = math.clamp((inputX - trackPos) / trackSize, 0, 1)
+        
+        local newVal = math.floor(minValue + (maxValue - minValue) * percentage)
+        
+        knob.Position = UDim2.new(percentage, -8, 0.5, -8)
+        fillFrame.Size = UDim2.new(percentage, 0, 1, 0)
+        
+        if newVal == minValue then
+            valBtn.Text = "Off"
+            valBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+        else
+            valBtn.Text = tostring(newVal)
+            valBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        end
+        
+        currentVal = newVal
+        if callback then callback(currentVal) end
+    end
+
+    trackFrame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            updateSlider(input.Position.X)
+        end
+    end)
+    
+    knob.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            updateSlider(input.Position.X)
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+
+
+
+local function createCustomButton(pageName, title, description, callback, isLocked, customParent)
+    local targetPage = customParent or pages[pageName]
+    if not targetPage then return end
+    if isLocked == nil then isLocked = false end
+
+    local actionBtn = Instance.new("TextButton")
+    actionBtn.Name = title .. "_CustomRectangle"
+    actionBtn.Size = UDim2.new(1, 0, 0, 40) 
+    actionBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28) -- Dark gray button
+    actionBtn.BackgroundTransparency = 1 
+    actionBtn.Text = ""
+    actionBtn.AutoButtonColor = false
+    
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Size = UDim2.new(1, -35, 1, 0)
+    titleLabel.Position = UDim2.new(0, 0, 0, 0)
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Text = title
+    titleLabel.TextColor3 = isLocked and Color3.fromRGB(120, 120, 120) or Color3.fromRGB(240, 240, 240)
+    titleLabel.Font = Enum.Font.GothamMedium
+    titleLabel.TextSize = 14
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
     titleLabel.Parent = actionBtn
 
-    local descLabel = Instance.new("TextLabel")
-    descLabel.Size = UDim2.new(0.75, 0, 0, 32)
-    descLabel.Position = UDim2.new(0, 0, 0, 24)
-    descLabel.BackgroundTransparency = 1
-    descLabel.Text = description
-    descLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
-    descLabel.Font = Enum.Font.Gotham
-    descLabel.TextSize = 11
-    descLabel.TextWrapped = true
-    descLabel.TextXAlignment = Enum.TextXAlignment.Left
-    descLabel.TextYAlignment = Enum.TextYAlignment.Top
-    descLabel.Parent = actionBtn
+    if isLocked then
+        local lockIcon = Instance.new("ImageLabel")
+        lockIcon.Size = UDim2.new(0, 14, 0, 14)
+        lockIcon.Position = UDim2.new(1, -20, 0.5, -7)
+        lockIcon.BackgroundTransparency = 1
+        lockIcon.Image = "rbxassetid://114748615465548"
+        lockIcon.ImageColor3 = Color3.fromRGB(200, 50, 50)
+        lockIcon.Parent = actionBtn
+        actionBtn.MouseButton1Click:Connect(function() notify("Failed", "This Feature is Locked", 2) end)
+    else
+        local arrowIcon = Instance.new("ImageLabel")
+        arrowIcon.Size = UDim2.new(0, 14, 0, 14)
+        arrowIcon.Position = UDim2.new(1, -20, 0.5, -7)
+        arrowIcon.BackgroundTransparency = 1
+        arrowIcon.Image = getIcon("circle-play")
+        arrowIcon.ImageColor3 = Color3.fromRGB(100, 100, 100)
+        arrowIcon.Parent = actionBtn
 
-    local mouseIcon = Instance.new("ImageLabel")
-    mouseIcon.Name = "MousePointerIcon"
-    mouseIcon.Size = UDim2.new(0, 22, 0, 22)
-    mouseIcon.Position = UDim2.new(1, -25, 0.5, -11)
-    mouseIcon.BackgroundTransparency = 1
-    mouseIcon.Image = "rbxassetid://10734896206"
-    mouseIcon.ImageColor3 = Color3.fromRGB(200, 200, 200)
-    mouseIcon.Parent = actionBtn
-
-    actionBtn.MouseButton1Click:Connect(function()
-        mouseIcon.ImageColor3 = Color3.fromRGB(255, 100, 120)
-        task.wait(0.1)
-        mouseIcon.ImageColor3 = Color3.fromRGB(200, 200, 200)
-        if callback then callback() end
+        actionBtn.MouseButton1Click:Connect(function()
+            if callback then callback() end
+        end)
+    end
+    
+    
+    actionBtn.MouseEnter:Connect(function()
+        TweenService:Create(actionBtn, TweenInfo.new(0.2), {BackgroundTransparency = 0.8}):Play()
+    end)
+    actionBtn.MouseLeave:Connect(function()
+        TweenService:Create(actionBtn, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
     end)
 
     actionBtn.Parent = targetPage
+    return actionBtn
 end
 
 
-----------------------------------------------------
--- SECTION HEADER (like SAVE SLOTS)
-----------------------------------------------------
-local function createSectionHeader(pageName, text, order)
-    local targetPage = pages[pageName]
+local function createSlider(pageName, title, minValue, maxValue, defaultVal, callback, customParent)
+    local targetPage = customParent or pages[pageName]
     if not targetPage then return end
 
-    local header = Instance.new("TextLabel")
-    header.Name = text:gsub("%s", "") .. "Header"
-    header:SetAttribute("SectionHeader", true)
-    header.Size = UDim2.new(0.92, 0, 0, 20)
-    header.BackgroundTransparency = 1
-    header.Text = text
-    header.TextColor3 = Color3.fromRGB(200, 200, 200)
-    header.Font = Enum.Font.GothamBold
-    header.TextSize = 12
-    header.TextXAlignment = Enum.TextXAlignment.Left
-    header.LayoutOrder = order or 0
-    header.Parent = targetPage
-    return header
-end
+    local currentVal = defaultVal or minValue
 
-----------------------------------------------------
--- CHAPTER CARD CREATOR
-----------------------------------------------------
-local function createChapterCard(parentContainer, title, imageId, order)
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(1, 0, 1, 0)
-    card.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-    card.BorderSizePixel = 0
-    card.LayoutOrder = order
-    card.ClipsDescendants = true
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 10)
-    corner.Parent = card
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(60, 60, 60)
-    stroke.Thickness = 1
-    stroke.Parent = card
-
-    local thumb = Instance.new("ImageLabel")
-    thumb.Size = UDim2.new(1, 0, 1, 0)
-    thumb.BackgroundTransparency = 1
-    thumb.Image = "rbxassetid://" .. imageId
-    thumb.ScaleType = Enum.ScaleType.Crop
-    thumb.Parent = card
-
-    local thumbCorner = Instance.new("UICorner")
-    thumbCorner.CornerRadius = UDim.new(0, 10)
-    thumbCorner.Parent = thumb
-
-    local overlay = Instance.new("Frame")
-    overlay.Size = UDim2.new(1, 0, 0.6, 0)
-    overlay.Position = UDim2.new(0, 0, 0.4, 0)
-    overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    overlay.BackgroundTransparency = 0.4
-    overlay.BorderSizePixel = 0
-    overlay.Parent = card
-
-    local overlayCorner = Instance.new("UICorner")
-    overlayCorner.CornerRadius = UDim.new(0, 10)
-    overlayCorner.Parent = overlay
-
-    local overlayGradient = Instance.new("UIGradient")
-    overlayGradient.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1),
-        NumberSequenceKeypoint.new(1, 0.2)
-    })
-    overlayGradient.Parent = overlay
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, 0, 0, 40)
+    row.BackgroundTransparency = 1
+    row.Parent = targetPage
 
     local titleLbl = Instance.new("TextLabel")
-    titleLbl.Size = UDim2.new(1, -20, 0, 30)
-    titleLbl.Position = UDim2.new(0, 10, 1, -35)
+    titleLbl.Size = UDim2.new(0, 95, 1, 0)
     titleLbl.BackgroundTransparency = 1
     titleLbl.Text = title
-    titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-    titleLbl.Font = Enum.Font.GothamBold
-    titleLbl.TextSize = 11
-    titleLbl.TextWrapped = true
+    titleLbl.TextColor3 = Color3.fromRGB(240, 240, 240)
+    titleLbl.Font = Enum.Font.GothamMedium
+    titleLbl.TextSize = 14
     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-    titleLbl.TextYAlignment = Enum.TextYAlignment.Bottom
-    titleLbl.ZIndex = 2
-    titleLbl.Parent = card
+    titleLbl.Parent = row
 
-    card.Parent = parentContainer
+    local trackFrame = Instance.new("Frame")
+    trackFrame.Size = UDim2.new(1, -165, 0, 6)
+    trackFrame.Position = UDim2.new(0, 95, 0.5, -3)
+    trackFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50) -- Darker gray track
+    trackFrame.BorderSizePixel = 0
+    trackFrame.Parent = row
+    
+    local trackCorner = Instance.new("UICorner")
+    trackCorner.CornerRadius = UDim.new(1, 0)
+    trackCorner.Parent = trackFrame
+
+    local fillFrame = Instance.new("Frame")
+    fillFrame.Size = UDim2.new(0, 0, 1, 0)
+    fillFrame.BackgroundColor3 = Color3.fromRGB(100, 150, 255) -- Accent Blue
+    fillFrame.BorderSizePixel = 0
+    fillFrame.Parent = trackFrame
+    
+    local fillCorner = Instance.new("UICorner")
+    fillCorner.CornerRadius = UDim.new(1, 0)
+    fillCorner.Parent = fillFrame
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0, 16, 0, 16)
+    knob.Position = UDim2.new(0, 0, 0.5, -8)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.Parent = trackFrame
+    
+    local knobCorner = Instance.new("UICorner")
+    knobCorner.CornerRadius = UDim.new(1, 0)
+    knobCorner.Parent = knob
+
+    local valBtn = Instance.new("TextButton")
+    valBtn.Size = UDim2.new(0, 55, 0, 28) 
+    valBtn.Position = UDim2.new(1, -55, 0.5, -14)
+    valBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28) -- Dark gray button
+    valBtn.Text = (currentVal == minValue) and "Off" or tostring(currentVal)
+    valBtn.TextColor3 = (currentVal == minValue) and Color3.fromRGB(200, 200, 200) or Color3.fromRGB(255, 255, 255)
+    valBtn.Font = Enum.Font.GothamBold
+    valBtn.TextSize = 13
+    valBtn.Parent = row
+
+    local valCorner = Instance.new("UICorner")
+    valCorner.CornerRadius = UDim.new(0, 8)
+    valCorner.Parent = valBtn
+    
+    local valStroke = Instance.new("UIStroke")
+    valStroke.Color = Color3.fromRGB(45, 45, 45) -- Darker stroke
+    valStroke.Parent = valBtn
+
+    local dragging = false
+    
+    local function updateSlider(inputX)
+        local trackPos = trackFrame.AbsolutePosition.X
+        local trackSize = trackFrame.AbsoluteSize.X
+        local percentage = math.clamp((inputX - trackPos) / trackSize, 0, 1)
+        
+        local newVal = math.floor(minValue + (maxValue - minValue) * percentage)
+        
+        knob.Position = UDim2.new(percentage, -8, 0.5, -8)
+        fillFrame.Size = UDim2.new(percentage, 0, 1, 0)
+        
+        if newVal == minValue then
+            valBtn.Text = "Off"
+            valBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+        else
+            valBtn.Text = tostring(newVal)
+            valBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        end
+        
+        currentVal = newVal
+        if callback then callback(currentVal) end
+    end
+
+    trackFrame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            updateSlider(input.Position.X)
+        end
+    end)
+    
+    knob.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            updateSlider(input.Position.X)
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
 end
 
+-- ==================== CANDY CONFIG & FORMATTING ====================
+local CONFIG_PATH = "CandyTracker3_Config.txt"
+local collectedCandy = 0
+local collectedLbl = nil
+
+local function loadCandyConfig()
+    if isfile and isfile(CONFIG_PATH) then
+        local success, data = pcall(readfile, CONFIG_PATH)
+        if success and tonumber(data) then
+            collectedCandy = tonumber(data)
+        end
+    end
+end
+
+local function saveCandyConfig()
+    if writefile then
+        pcall(writefile, CONFIG_PATH, tostring(collectedCandy))
+    end
+end
+
+local function formatNumber(n)
+    -- Kung "MAX" o may letters, ibalik lang agad nang hindi ginagawang number
+    if type(n) == "string" and not tonumber(n) then
+        return n 
+    end
+    
+    local formatted = tostring(math.floor(tonumber(n) or 0))
+    while true do
+        formatted, k = string.gsub(formatted, "^(%-?%d+)(%d%d%d)", "%1,%2")
+        if k == 0 then break end
+    end
+    return formatted
+end
+
+loadCandyConfig()
+
+local function createDoubleCubeUI(parent, opts)
+    opts = opts or {}
+    local refreshRate = opts.RefreshRate or 1
+
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, 0, 0, 60)
+    container.BackgroundTransparency = 1 
+    container.Parent = parent
+
+    local function createCube(posX, cfg)
+        local cube = Instance.new("Frame")
+        cube.Size = UDim2.new(0.485, 0, 1, 0)
+        cube.Position = UDim2.new(posX, 0, 0, 0)
+        cube.BackgroundColor3 = Color3.fromRGB(255, 255, 255) -- Base white para sa gradient
+        cube.BorderSizePixel = 0
+        cube.Parent = container
+        
+        local cCorner = Instance.new("UICorner", cube)
+        cCorner.CornerRadius = UDim.new(0, 8)
+        
+        -- INayos: Sobrang subtle nalang ng gradient para hindi magmukhang umbok
+        local cGradient = Instance.new("UIGradient", cube)
+        cGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 40, 40)), -- Light gray
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 34, 34))  -- Slightly darker gray
+        })
+        cGradient.Rotation = 90
+        
+        -- BAGONG DAGDAG: Faint stroke para magkaroon ng outline pero hindi halata
+        local cStroke = Instance.new("UIStroke", cube)
+        cStroke.Color = Color3.fromRGB(60, 60, 60)
+        cStroke.Thickness = 1
+        cStroke.Transparency = 0.6 -- Halos hindi kita, pero nagbibigay ng crisp edge
+        
+        local ic = Instance.new("ImageLabel")
+        ic.Size = UDim2.new(0, 28, 0, 28)
+        ic.Position = UDim2.new(0, 12, 0.5, -14)
+        ic.BackgroundTransparency = 1
+        ic.Image = cfg.Icon or ""
+        ic.Parent = cube
+        
+        local tl = Instance.new("TextLabel")
+        tl.Size = UDim2.new(1, -50, 0, 14)
+        tl.Position = UDim2.new(0, 48, 0, 12) 
+        tl.BackgroundTransparency = 1
+        tl.Text = string.upper(cfg.Label or "") -- Ginawang uppercase tulad ng venyx
+        tl.TextColor3 = Color3.fromRGB(160, 160, 160)
+        tl.Font = Enum.Font.GothamBold
+        tl.TextSize = 11
+        tl.TextXAlignment = Enum.TextXAlignment.Left
+        tl.Parent = cube
+        
+        local vl = Instance.new("TextLabel")
+        vl.Size = UDim2.new(1, -50, 0, 20)
+        vl.Position = UDim2.new(0, 48, 0, 28) 
+        vl.BackgroundTransparency = 1
+        vl.Text = "0"
+        vl.TextColor3 = cfg.TextColor or Color3.fromRGB(255, 255, 255)
+        vl.Font = Enum.Font.GothamBold
+        vl.TextSize = 16
+        vl.TextXAlignment = Enum.TextXAlignment.Left
+        vl.Parent = cube
+        return vl
+    end
+
+    local leftVal = createCube(0, opts.Left or {})
+    local rightVal = createCube(0.515, opts.Right or {})
+
+    if opts.Right and opts.Right.Label == "COLLECTED" then
+        collectedLbl = rightVal 
+    end
+
+    task.spawn(function()
+        while container.Parent do
+            if opts.Left and opts.Left.GetValue then
+                local ok, v = pcall(opts.Left.GetValue)
+                if ok and v ~= nil then leftVal.Text = formatNumber(v) end
+            end
+            if opts.Right and opts.Right.GetValue then
+                local ok, v = pcall(opts.Right.GetValue)
+                if ok and v ~= nil then rightVal.Text = formatNumber(v) end
+            end
+            task.wait(refreshRate)
+        end
+    end)
+
+    return container
+end
+
+local function createOneRectangleUI(parent, opts)
+    opts = opts or {}
+
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, 0, 0, 60) 
+    container.BackgroundColor3 = Color3.fromRGB(255, 255, 255) -- Base white para sa gradient
+    container.BackgroundTransparency = 0
+    container.Parent = parent
+    
+    local cCorner = Instance.new("UICorner", container)
+    cCorner.CornerRadius = UDim.new(0, 8) -- Ginawang 8 para pantay sa Double UI
+    
+    -- Kaparehong subtle gradient ng Double UI
+    local cGradient = Instance.new("UIGradient", container)
+    cGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 40, 40)), 
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(34, 34, 34))  
+    })
+    cGradient.Rotation = 90
+    
+    -- Kaparehong faint outline
+    local cStroke = Instance.new("UIStroke", container)
+    cStroke.Color = Color3.fromRGB(60, 60, 60)
+    cStroke.Thickness = 1
+    cStroke.Transparency = 0.6 
+
+    local ic = Instance.new("ImageLabel")
+    ic.Size = UDim2.new(0, 28, 0, 28)
+    ic.Position = UDim2.new(0, 12, 0.5, -14)
+    ic.BackgroundTransparency = 1
+    ic.Image = opts.Icon or "rbxassetid://10840244199"
+    ic.Parent = container
+    
+    local tl = Instance.new("TextLabel")
+    tl.Size = UDim2.new(1, -50, 0, 14)
+    tl.Position = UDim2.new(0, 48, 0, 12) 
+    tl.BackgroundTransparency = 1
+    tl.Text = string.upper(opts.Title or "TITLE") -- Ginawang UPPERCASE
+    tl.TextColor3 = Color3.fromRGB(160, 160, 160) -- Kaparehong kulay ng label sa Double UI
+    tl.Font = Enum.Font.GothamBold
+    tl.TextSize = 11
+    tl.TextXAlignment = Enum.TextXAlignment.Left
+    tl.Parent = container
+    
+    local vl = Instance.new("TextLabel")
+    vl.Size = UDim2.new(1, -50, 0, 20)
+    vl.Position = UDim2.new(0, 48, 0, 28) 
+    vl.BackgroundTransparency = 1
+    vl.Text = "Checking..."
+    vl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    vl.Font = Enum.Font.GothamBold
+    vl.TextSize = 14 
+    vl.TextXAlignment = Enum.TextXAlignment.Left
+    vl.TextTruncate = Enum.TextTruncate.AtEnd
+    vl.Parent = container
+
+    if opts.GetValue then
+        task.spawn(function()
+            while container.Parent do
+                local ok, text, color = pcall(opts.GetValue)
+                if ok and text then
+                    vl.Text = text
+                    if color then vl.TextColor3 = color end
+                end
+                task.wait(0.5)
+            end
+        end)
+    end
+
+    return container
+end
+
+
+
+-- ==================== FIVE IMAGE CYCLE UI ====================
+local function normalizeImageId(id)
+    if type(id) ~= "string" then return id end
+    if id:match("^rbxassetid://") or id:match("^rbxthumb://") or id:match("^http") then
+        return id
+    end
+    if id:match("^%d+$") then
+        return "rbxassetid://" .. id
+    end
+    return id
+end
+
+local DEFAULT_QUESTION_ICON = "rbxassetid://133769198550273"
+
+local function createFiveImageCycleUI(parent, opts)
+    opts = opts or {}
+    local images = opts.Images or {}
+    local defaultImage = normalizeImageId(opts.DefaultImage or DEFAULT_QUESTION_ICON)
+    local callback = opts.Callback
+
+    local container = Instance.new("Frame")
+    container.Name = "FiveImageCycleUI"
+    container.Size = UDim2.new(1, 0, 0, 0)
+    container.AutomaticSize = Enum.AutomaticSize.Y
+    container.BackgroundTransparency = 1
+    container.Parent = parent
+
+    local containerLayout = Instance.new("UIListLayout")
+containerLayout.SortOrder = Enum.SortOrder.LayoutOrder
+containerLayout.Padding = UDim.new(0, 6)
+containerLayout.Parent = container
+
+-- ✅ IDAGDAG ITO PARA MAY SPACE SA TAAS AT BABA NG 5 IMAGES
+local containerPadding = Instance.new("UIPadding")
+containerPadding.PaddingTop = UDim.new(0, 12)
+containerPadding.PaddingBottom = UDim.new(0, 12)
+containerPadding.Parent = container
+
+    -- Title label (optional)
+    if opts.Title and opts.Title ~= "" then
+        local titleLbl = Instance.new("TextLabel")
+        titleLbl.Size = UDim2.new(1, 0, 0, 20)
+        titleLbl.BackgroundTransparency = 1
+        titleLbl.Text = string.upper(opts.Title)
+        titleLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+        titleLbl.Font = Enum.Font.GothamBold
+        titleLbl.TextSize = 12
+        titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+        titleLbl.LayoutOrder = 1
+        titleLbl.Parent = container
+    end
+
+    -- Grid container (3-col layout = 3+2 for 5 items)
+    local gridFrame = Instance.new("Frame")
+    gridFrame.Name = "CycleGrid"
+    gridFrame.Size = UDim2.new(1, 0, 0, 0)
+    gridFrame.AutomaticSize = Enum.AutomaticSize.Y
+    gridFrame.BackgroundTransparency = 1
+    gridFrame.LayoutOrder = 2
+    gridFrame.Parent = container
+
+    local gridLayout = Instance.new("UIGridLayout")
+    gridLayout.CellSize = UDim2.new(0.3, 0, 0, 70)
+    gridLayout.CellPadding = UDim2.new(0.05, 0, 0, 8)
+    gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    gridLayout.Parent = gridFrame
+
+    gridLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        gridFrame.Size = UDim2.new(1, 0, 0, gridLayout.AbsoluteContentSize.Y)
+    end)
+
+    local slots = {}
+
+    for i = 1, 5 do
+        local btn = Instance.new("TextButton")
+        btn.Name = "CycleSlot" .. i
+        btn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+        btn.Text = ""
+        btn.AutoButtonColor = false
+        btn.LayoutOrder = i
+        btn.Parent = gridFrame
+
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 8)
+        corner.Parent = btn
+
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.fromRGB(50, 50, 50)
+        stroke.Thickness = 1
+        stroke.Parent = btn
+
+        local img = Instance.new("ImageLabel")
+        img.Size = UDim2.new(1, -12, 1, -12)
+        img.Position = UDim2.new(0, 6, 0, 6)
+        img.BackgroundTransparency = 1
+        img.Image = defaultImage
+        img.ImageColor3 = Color3.fromRGB(180, 180, 180)
+        img.ScaleType = Enum.ScaleType.Fit
+        img.Parent = btn
+
+        -- Number badge
+        local numBadge = Instance.new("TextLabel")
+        numBadge.Size = UDim2.new(0, 16, 0, 16)
+        numBadge.Position = UDim2.new(1, -18, 0, 4)
+        numBadge.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        numBadge.Text = tostring(i)
+        numBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+        numBadge.Font = Enum.Font.GothamBold
+        numBadge.TextSize = 10
+        numBadge.ZIndex = 2
+        numBadge.Parent = btn
+
+        local numCorner = Instance.new("UICorner")
+        numCorner.CornerRadius = UDim.new(1, 0)
+        numCorner.Parent = numBadge
+
+        -- state.Index: 1 = default (question mark), 2..N+1 = images
+        local state = { Index = 1 }
+
+        local function getCurrentImageId()
+            if state.Index == 1 then return nil end
+            return images[state.Index - 1]
+        end
+
+        local function refreshImage()
+            if state.Index == 1 then
+                img.Image = defaultImage
+                img.ImageColor3 = Color3.fromRGB(160, 160, 160)
+                stroke.Color = Color3.fromRGB(50, 50, 50)
+                numBadge.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+            else
+                img.Image = normalizeImageId(images[state.Index - 1]) or defaultImage
+                img.ImageColor3 = Color3.fromRGB(255, 255, 255)
+                stroke.Color = Color3.fromRGB(80, 180, 255)
+                numBadge.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+            end
+        end
+
+        btn.MouseButton1Click:Connect(function()
+            local total = #images + 1
+            state.Index = state.Index + 1
+            if state.Index > total then state.Index = 1 end
+            refreshImage()
+            if callback then
+                pcall(callback, i, getCurrentImageId(), state.Index)
+            end
+        end)
+
+        btn.MouseEnter:Connect(function()
+            TweenService:Create(stroke, TweenInfo.new(0.15), {Color = Color3.fromRGB(120, 200, 255)}):Play()
+        end)
+        btn.MouseLeave:Connect(function()
+            TweenService:Create(stroke, TweenInfo.new(0.15), {
+                Color = (state.Index == 1) and Color3.fromRGB(50, 50, 50) or Color3.fromRGB(80, 180, 255)
+            }):Play()
+        end)
+
+        refreshImage()
+
+        slots[i] = {
+            Button = btn,
+            Image = img,
+            GetIndex = function() return state.Index end,
+            GetImageId = getCurrentImageId,
+            Reset = function()
+                state.Index = 1
+                refreshImage()
+            end
+        }
+    end
+
+    return container, slots
+end
+-- ================================================================
+
+
+
+local function CreateHeaderDropdown(pageName, title, iconName)
+    return function(HD)
+        local targetPage = pages[pageName]
+        if not targetPage then return end
+
+        local container = Instance.new("Frame")
+        container.Name = title .. "DropdownGroup"
+        container.Size = UDim2.new(1, 0, 0, 0)
+        container.AutomaticSize = Enum.AutomaticSize.Y
+        container.BackgroundColor3 = Color3.fromRGB(255, 255, 255) -- [BINAGO] Puti para sa gradient
+        container.BackgroundTransparency = 0
+        container.Parent = targetPage
+
+        -- [BAGONG DAGDAG] Closed Header Gradient
+        local headerGradient = Instance.new("UIGradient")
+        headerGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(35, 35, 35)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 18, 18))
+        })
+        headerGradient.Rotation = 90
+        headerGradient.Parent = container
+
+        local containerCorner = Instance.new("UICorner")
+        containerCorner.CornerRadius = UDim.new(0, 8)
+        containerCorner.Parent = container
+
+        local containerStroke = Instance.new("UIStroke")
+        containerStroke.Color = Color3.fromRGB(45, 45, 45) -- Dark gray stroke
+        containerStroke.Thickness = 1
+        containerStroke.Transparency = 0.2
+        containerStroke.Parent = container
+
+        local containerLayout = Instance.new("UIListLayout")
+        containerLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        containerLayout.Padding = UDim.new(0, 0)
+        containerLayout.Parent = container
+
+        local headerBtn = Instance.new("TextButton")
+        headerBtn.Size = UDim2.new(1, 0, 0, 46)
+        headerBtn.BackgroundTransparency = 1
+        headerBtn.Text = ""
+        headerBtn.LayoutOrder = 1
+        headerBtn.Parent = container
+
+        local titleLbl = Instance.new("TextLabel")
+        titleLbl.Size = UDim2.new(1, -70, 1, 0)
+        titleLbl.BackgroundTransparency = 1
+        titleLbl.Text = string.upper(title)
+        titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+        titleLbl.Font = Enum.Font.GothamBold
+        titleLbl.TextSize = 12
+        titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+        titleLbl.Parent = headerBtn
+
+        if iconName and iconName ~= "" then
+            titleLbl.Position = UDim2.new(0, 40, 0, 0)
+            local headerIcon = Instance.new("ImageLabel")
+            headerIcon.Size = UDim2.new(0, 16, 0, 16)
+            headerIcon.Position = UDim2.new(0, 15, 0.5, -8)
+            headerIcon.BackgroundTransparency = 1
+            headerIcon.Image = getIcon(iconName)
+            headerIcon.ImageColor3 = Color3.fromRGB(200, 150, 255) -- Purple accent
+            headerIcon.Parent = headerBtn
+        else
+            titleLbl.Position = UDim2.new(0, 15, 0, 0)
+        end
+
+        local arrow = Instance.new("ImageLabel")
+        arrow.Size = UDim2.new(0, 18, 0, 18)
+        arrow.Position = UDim2.new(1, -30, 0.5, -9)
+        arrow.BackgroundTransparency = 1
+        arrow.Image = getIcon("chevron-down")
+        arrow.ImageColor3 = Color3.fromRGB(100, 120, 150)
+        arrow.Parent = headerBtn
+
+    local contentArea = Instance.new("Frame")
+contentArea.Size = UDim2.new(1, 0, 0, 0)
+contentArea.AutomaticSize = Enum.AutomaticSize.Y
+contentArea.BackgroundTransparency = 1
+contentArea.LayoutOrder = 2
+contentArea.Parent = container
+
+-- ✅ IDAGDAG ITO:
+HD.ContentArea = contentArea
+
+        local contentLayout = Instance.new("UIListLayout")
+        contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        contentLayout.Padding = UDim.new(0, 0) 
+        contentLayout.Parent = contentArea
+
+        local contentPadding = Instance.new("UIPadding")
+        contentPadding.PaddingLeft = UDim.new(0, 10)
+        contentPadding.PaddingRight = UDim.new(0, 10)
+        contentPadding.PaddingBottom = UDim.new(0, 10)
+        contentPadding.Parent = contentArea
+
+        local isOpen = true
+        headerBtn.MouseButton1Click:Connect(function()
+            isOpen = not isOpen
+            contentArea.Visible = isOpen
+            local targetRot = isOpen and 0 or -90
+            TweenService:Create(arrow, TweenInfo.new(0.2), {Rotation = targetRot}):Play()
+            
+      -- Opened / Closed Header Gradient switching
+if isOpen then
+    -- Kapag Bukas (Medyo mas maliwanag ng konti)
+    headerGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(32, 32, 32)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 18, 18))
+    })
+else
+    -- Kapag Sarado (Mas madilim)
+    headerGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 22, 22)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 12))
+    })
+end
+        end)
+
+        local function createDivider()
+    local div = Instance.new("Frame")
+    div.Size = UDim2.new(1, 0, 0, 1)
+    div.BackgroundColor3 = Color3.fromRGB(255, 255, 255) -- Puti
+    div.BackgroundTransparency = 0.9 -- 90% transparent (Magiging manipis na gray line)
+    div.BorderSizePixel = 0
+    div.Parent = contentArea
+end
+
+        local function createRow(labelText)
+            local row = Instance.new("Frame")
+            row.Size = UDim2.new(1, 0, 0, 40) 
+            row.BackgroundTransparency = 1
+            row.Parent = contentArea
+
+            local lbl = Instance.new("TextLabel")
+            lbl.Size = UDim2.new(0.5, 0, 1, 0)
+            lbl.BackgroundTransparency = 1
+            lbl.Text = labelText
+            lbl.TextColor3 = Color3.fromRGB(240, 240, 240)
+            lbl.Font = Enum.Font.GothamMedium
+            lbl.TextSize = 14
+            lbl.TextXAlignment = Enum.TextXAlignment.Left
+            lbl.Parent = row
+            
+            return row, lbl
+        end
+
+        HD.createTextBox = function(labelText, placeholderText, callback)
+            createDivider()
+            local row, lbl = createRow(labelText)
+            
+            local txtBox = Instance.new("TextBox")
+            txtBox.Size = UDim2.new(0, 130, 0, 32)
+            txtBox.Position = UDim2.new(1, -130, 0.5, -16) 
+            txtBox.BackgroundColor3 = Color3.fromRGB(28, 28, 28) -- Dark gray textbox
+            txtBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+            txtBox.Font = Enum.Font.Gotham
+            txtBox.TextSize = 13
+            txtBox.PlaceholderText = placeholderText
+            txtBox.PlaceholderColor3 = Color3.fromRGB(120, 130, 140)
+            txtBox.Text = ""
+            txtBox.ClearTextOnFocus = false
+            txtBox.Parent = row
+
+            local tbCorner = Instance.new("UICorner")
+            tbCorner.CornerRadius = UDim.new(0, 8)
+            tbCorner.Parent = txtBox
+            
+            local tbStroke = Instance.new("UIStroke")
+            tbStroke.Color = Color3.fromRGB(45, 45, 45) -- Dark stroke
+            tbStroke.Thickness = 1
+            tbStroke.Parent = txtBox
+
+            local padding = Instance.new("UIPadding")
+            padding.PaddingLeft = UDim.new(0, 10)
+            padding.Parent = txtBox
+
+            txtBox.FocusLost:Connect(function()
+                if callback then callback(txtBox.Text) end
+            end)
+        end
+
+        HD.createStyledButton = function(labelText, buttonText, style, callback)
+            createDivider()
+            local row, lbl = createRow(labelText)
+
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0, 100, 0, 32)
+            btn.Position = UDim2.new(1, -100, 0.5, -16)
+            btn.BackgroundColor3 = Color3.fromRGB(28, 28, 28) -- Dark gray button
+            btn.Text = buttonText
+            btn.Font = Enum.Font.GothamBold
+            btn.TextSize = 13
+            btn.Parent = row
+
+            local btnCorner = Instance.new("UICorner")
+            btnCorner.CornerRadius = UDim.new(0, 8)
+            btnCorner.Parent = btn
+
+            local btnStroke = Instance.new("UIStroke")
+            btnStroke.Thickness = 1
+            btnStroke.Parent = btn
+
+            if style == "gold" then
+                btn.TextColor3 = Color3.fromRGB(200, 180, 120)
+                btnStroke.Color = Color3.fromRGB(200, 180, 120)
+                btnStroke.Transparency = 0.5
+            elseif style == "red" then
+                btn.TextColor3 = Color3.fromRGB(255, 100, 100)
+                btnStroke.Color = Color3.fromRGB(255, 100, 100)
+                btnStroke.Transparency = 0.5
+            end
+
+            btn.MouseButton1Click:Connect(function()
+                if callback then callback() end
+            end)
+        end
+
+        -- 3. OVERLAY DROPDOWN CREATOR (Dark Theme, Click-Blocker, Fixed Search Icon)
+        HD.createDropdown = function(labelText, options, defaultOptions, callback)
+            local selectedOptions = {}
+            if type(defaultOptions) == "table" then
+                for _, v in ipairs(defaultOptions) do selectedOptions[v] = true end
+            elseif type(defaultOptions) == "string" then
+                selectedOptions[defaultOptions] = true
+            end
+
+            createDivider()
+            local row, lbl = createRow(labelText)
+            
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0, 130, 0, 32)
+            btn.Position = UDim2.new(1, -130, 0.5, -16)
+            btn.BackgroundColor3 = Color3.fromRGB(25, 25, 25) -- Pure dark button
+            btn.Text = ""
+            btn.Parent = row
+
+            local btnCorner = Instance.new("UICorner")
+            btnCorner.CornerRadius = UDim.new(0, 8)
+            btnCorner.Parent = btn
+            
+            local btnStroke = Instance.new("UIStroke")
+            btnStroke.Color = Color3.fromRGB(45, 45, 45)
+            btnStroke.Thickness = 1
+            btnStroke.Parent = btn
+
+            local valLbl = Instance.new("TextLabel")
+            valLbl.Size = UDim2.new(1, -30, 1, 0)
+            valLbl.Position = UDim2.new(0, 10, 0, 0)
+            valLbl.BackgroundTransparency = 1
+            valLbl.Text = "None"
+            valLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+            valLbl.Font = Enum.Font.GothamBold
+            valLbl.TextSize = 13
+            valLbl.TextXAlignment = Enum.TextXAlignment.Left
+            valLbl.TextTruncate = Enum.TextTruncate.AtEnd
+            valLbl.Parent = btn
+
+            local function updateValText()
+                local count = 0
+                local firstItem = nil
+                for k, v in pairs(selectedOptions) do
+                    if v then
+                        count = count + 1
+                        if not firstItem then firstItem = k end
+                    end
+                end
+
+                if count == 0 then
+                    valLbl.Text = "None"
+                    valLbl.TextColor3 = Color3.fromRGB(150, 150, 150)
+                elseif count == 1 then
+                    valLbl.Text = firstItem
+                    valLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+                else
+                    valLbl.Text = count .. " Selected"
+                    valLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+                end
+            end
+
+            updateValText()
+
+            local dropArrow = Instance.new("ImageLabel")
+            dropArrow.Size = UDim2.new(0, 14, 0, 14)
+            dropArrow.Position = UDim2.new(1, -24, 0.5, -7)
+            dropArrow.BackgroundTransparency = 1
+            dropArrow.Image = getIcon("chevron-down")
+            dropArrow.ImageColor3 = Color3.fromRGB(150, 150, 150)
+            dropArrow.Parent = btn
+
+            btn.MouseButton1Click:Connect(function()
+                local existing = mainFrame:FindFirstChild("DropdownOverlay")
+                if existing then
+                    existing:Destroy()
+                    return
+                end
+
+                local overlay = Instance.new("TextButton")
+                overlay.Name = "DropdownOverlay"
+                overlay.Size = UDim2.new(1, -190, 1, -70) 
+                overlay.Position = UDim2.new(0, 480, 0, 50) -- Magsisimula sa labas ng kanan
+
+                overlay.BackgroundColor3 = Color3.fromRGB(15, 15, 15) 
+                overlay.Text = ""
+                overlay.AutoButtonColor = false
+                overlay.BorderSizePixel = 0
+                overlay.ZIndex = 100 
+                overlay.Parent = mainFrame
+
+                local ovCorner = Instance.new("UICorner")
+                ovCorner.CornerRadius = UDim.new(0, 12)
+                ovCorner.Parent = overlay
+
+                TweenService:Create(overlay, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Position = UDim2.new(0, 180, 0, 50)}):Play()
+
+                -- HEADER
+                local headerFrame = Instance.new("Frame")
+                headerFrame.Size = UDim2.new(1, -20, 0, 50)
+                headerFrame.Position = UDim2.new(0, 10, 0, 10)
+                headerFrame.BackgroundTransparency = 1
+                headerFrame.ZIndex = 101
+                headerFrame.Parent = overlay
+
+                local ovTitle = Instance.new("TextLabel")
+                ovTitle.Size = UDim2.new(1, -40, 0, 24)
+                ovTitle.Position = UDim2.new(0, 5, 0, 0)
+                ovTitle.BackgroundTransparency = 1
+                ovTitle.Text = labelText
+                ovTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+                ovTitle.Font = Enum.Font.GothamBold
+                ovTitle.TextSize = 16
+                ovTitle.TextXAlignment = Enum.TextXAlignment.Left
+                ovTitle.ZIndex = 101
+                ovTitle.Parent = headerFrame
+
+                local ovSubtitle = Instance.new("TextLabel")
+                ovSubtitle.Size = UDim2.new(1, -40, 0, 14)
+                ovSubtitle.Position = UDim2.new(0, 5, 0, 24)
+                ovSubtitle.BackgroundTransparency = 1
+                ovSubtitle.Text = "Pick any"
+                ovSubtitle.TextColor3 = Color3.fromRGB(150, 150, 150)
+                ovSubtitle.Font = Enum.Font.Gotham
+                ovSubtitle.TextSize = 12
+                ovSubtitle.TextXAlignment = Enum.TextXAlignment.Left
+                ovSubtitle.ZIndex = 101
+                ovSubtitle.Parent = headerFrame
+
+                local closeBtn = Instance.new("TextButton")
+                closeBtn.Size = UDim2.new(0, 32, 0, 32)
+                closeBtn.Position = UDim2.new(1, -32, 0, 0)
+                closeBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35) -- Dark button
+                closeBtn.Text = "X"
+                closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                closeBtn.Font = Enum.Font.GothamBold
+                closeBtn.TextSize = 14
+                closeBtn.ZIndex = 101
+                closeBtn.Parent = headerFrame
+                
+                local closeCorner = Instance.new("UICorner")
+                closeCorner.CornerRadius = UDim.new(0, 8)
+                closeCorner.Parent = closeBtn
+
+                -- SEARCH BAR
+                local searchFrame = Instance.new("Frame")
+                searchFrame.Size = UDim2.new(1, -20, 0, 36)
+                searchFrame.Position = UDim2.new(0, 10, 0, 60)
+                searchFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+                searchFrame.ZIndex = 101
+                searchFrame.Parent = overlay
+                
+                local searchCorner = Instance.new("UICorner")
+                searchCorner.CornerRadius = UDim.new(0, 8)
+                searchCorner.Parent = searchFrame
+                
+                local searchStroke = Instance.new("UIStroke")
+                searchStroke.Color = Color3.fromRGB(45, 45, 45)
+                searchStroke.Thickness = 1
+                searchStroke.Parent = searchFrame
+
+                -- SEARCH ICON (Hardcoded fallback para siguradong lumabas)
+                local searchIcon = Instance.new("ImageLabel")
+                searchIcon.Size = UDim2.new(0, 16, 0, 16)
+                searchIcon.Position = UDim2.new(0, 10, 0.5, -8)
+                searchIcon.BackgroundTransparency = 1
+                searchIcon.Image = "rbxassetid://129452776496055" -- Magnifying Glass Icon
+                searchIcon.ImageColor3 = Color3.fromRGB(150, 150, 150)
+                searchIcon.ZIndex = 101
+                searchIcon.Parent = searchFrame
+
+                local searchBox = Instance.new("TextBox")
+                searchBox.Size = UDim2.new(1, -40, 1, 0)
+                searchBox.Position = UDim2.new(0, 32, 0, 0)
+                searchBox.BackgroundTransparency = 1
+                searchBox.Text = ""
+                searchBox.PlaceholderText = "Filter"
+                searchBox.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+                searchBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+                searchBox.Font = Enum.Font.Gotham
+                searchBox.TextSize = 13
+                searchBox.TextXAlignment = Enum.TextXAlignment.Left
+                searchBox.ClearTextOnFocus = false
+                searchBox.ZIndex = 101
+                searchBox.Parent = searchFrame
+
+                -- OPTIONS GRID
+                local scroll = Instance.new("ScrollingFrame")
+                scroll.Size = UDim2.new(1, -20, 1, -165) 
+                scroll.Position = UDim2.new(0, 10, 0, 105)
+                scroll.BackgroundTransparency = 1
+                scroll.BorderSizePixel = 0
+                scroll.ScrollBarThickness = 0
+                scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+                scroll.ZIndex = 101
+                scroll.Parent = overlay
+
+                local gridLayout = Instance.new("UIGridLayout")
+                gridLayout.CellSize = UDim2.new(0.48, 0, 0, 36)
+                gridLayout.CellPadding = UDim2.new(0.04, 0, 0, 8)
+                gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+                gridLayout.Parent = scroll
+                
+                gridLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+                    scroll.CanvasSize = UDim2.new(0, 0, 0, gridLayout.AbsoluteContentSize.Y + 10)
+                end)
+
+                -- FOOTER BUTTONS
+                local footerFrame = Instance.new("Frame")
+                footerFrame.Size = UDim2.new(1, -20, 0, 40)
+                footerFrame.Position = UDim2.new(0, 10, 1, -50)
+                footerFrame.BackgroundTransparency = 1
+                footerFrame.ZIndex = 101
+                footerFrame.Parent = overlay
+
+                local footerLayout = Instance.new("UIListLayout")
+                footerLayout.FillDirection = Enum.FillDirection.Horizontal
+                footerLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+                footerLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+                footerLayout.Padding = UDim.new(0, 6)
+                footerLayout.Parent = footerFrame
+
+                local function createFooterBtn(text, bgColor, textColor)
+                    local fBtn = Instance.new("TextButton")
+                    fBtn.Size = UDim2.new(0.31, 0, 1, 0)
+                    fBtn.BackgroundColor3 = bgColor
+                    fBtn.Text = text
+                    fBtn.TextColor3 = textColor
+                    fBtn.Font = Enum.Font.GothamBold
+                    fBtn.TextSize = 13
+                    fBtn.ZIndex = 101
+                    fBtn.Parent = footerFrame
+                    local fCorner = Instance.new("UICorner")
+                    fCorner.CornerRadius = UDim.new(0, 8)
+                    fCorner.Parent = fBtn
+                    return fBtn
+                end
+
+                local btnDefault = createFooterBtn("Default", Color3.fromRGB(35, 35, 35), Color3.fromRGB(255, 255, 255))
+                local btnClear = createFooterBtn("Clear", Color3.fromRGB(35, 35, 35), Color3.fromRGB(255, 255, 255))
+                local btnSelectAll = createFooterBtn("Select all", Color3.fromRGB(80, 180, 255), Color3.fromRGB(15, 15, 15)) -- Cyan button
+
+                local optionButtons = {}
+
+                local function refreshOptionUI()
+                    for optText, data in pairs(optionButtons) do
+                        if selectedOptions[optText] then
+                            data.Button.BackgroundColor3 = Color3.fromRGB(40, 60, 80) -- Dark blue selected
+                            data.Button.UIStroke.Color = Color3.fromRGB(80, 180, 255)
+                            data.Check.Visible = true
+                        else
+                            data.Button.BackgroundColor3 = Color3.fromRGB(25, 25, 25) -- Dark unselected
+                            data.Button.UIStroke.Color = Color3.fromRGB(45, 45, 45)
+                            data.Check.Visible = false
+                        end
+                    end
+                    updateValText()
+                    if callback then
+                        local selectedList = {}
+                        for k, v in pairs(selectedOptions) do
+                            if v then table.insert(selectedList, k) end
+                        end
+                        callback(selectedList)
+                    end
+                end
+
+                -- Generate Options
+                for _, opt in ipairs(options) do
+                    local optBtn = Instance.new("TextButton")
+                    optBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+                    optBtn.Text = ""
+                    optBtn.ZIndex = 101
+                    optBtn.Parent = scroll
+
+                    local obCorner = Instance.new("UICorner")
+                    obCorner.CornerRadius = UDim.new(0, 8)
+                    obCorner.Parent = optBtn
+                    
+                    local obStroke = Instance.new("UIStroke")
+                    obStroke.Color = Color3.fromRGB(45, 45, 45)
+                    obStroke.Thickness = 1
+                    obStroke.Parent = optBtn
+
+                    local optTxt = Instance.new("TextLabel")
+                    optTxt.Size = UDim2.new(1, -30, 1, 0)
+                    optTxt.Position = UDim2.new(0, 10, 0, 0)
+                    optTxt.BackgroundTransparency = 1
+                    optTxt.Text = opt
+                    optTxt.TextColor3 = Color3.fromRGB(240, 240, 240)
+                    optTxt.Font = Enum.Font.GothamBold
+                    optTxt.TextSize = 12
+                    optTxt.TextXAlignment = Enum.TextXAlignment.Left
+                    optTxt.TextTruncate = Enum.TextTruncate.AtEnd
+                    optTxt.ZIndex = 101
+                    optTxt.Parent = optBtn
+
+                    local checkIcon = Instance.new("ImageLabel")
+                    checkIcon.Size = UDim2.new(0, 14, 0, 14)
+                    checkIcon.Position = UDim2.new(1, -22, 0.5, -7)
+                    checkIcon.BackgroundTransparency = 1
+                    checkIcon.Image = "rbxassetid://10723358141" -- Standard Check Icon
+                    checkIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+                    checkIcon.Visible = false
+                    checkIcon.ZIndex = 101
+                    checkIcon.Parent = optBtn
+
+                    optionButtons[opt] = {Button = optBtn, Text = optTxt, Check = checkIcon, UIStroke = obStroke}
+
+                    optBtn.MouseButton1Click:Connect(function()
+                        selectedOptions[opt] = not selectedOptions[opt]
+                        refreshOptionUI()
+                    end)
+                end
+
+                searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+                    local query = string.lower(searchBox.Text)
+                    for optText, data in pairs(optionButtons) do
+                        if string.find(string.lower(optText), query) then
+                            data.Button.Visible = true
+                        else
+                            data.Button.Visible = false
+                        end
+                    end
+                end)
+
+                btnSelectAll.MouseButton1Click:Connect(function()
+                    for optText, data in pairs(optionButtons) do
+                        if data.Button.Visible then selectedOptions[optText] = true end
+                    end
+                    refreshOptionUI()
+                end)
+
+                btnClear.MouseButton1Click:Connect(function()
+                    for optText, data in pairs(optionButtons) do
+                        if data.Button.Visible then selectedOptions[optText] = false end
+                    end
+                    refreshOptionUI()
+                end)
+
+                btnDefault.MouseButton1Click:Connect(function()
+                    for optText, data in pairs(optionButtons) do selectedOptions[optText] = false end
+                    if type(defaultOptions) == "table" then
+                        for _, v in ipairs(defaultOptions) do selectedOptions[v] = true end
+                    elseif type(defaultOptions) == "string" then
+                        selectedOptions[defaultOptions] = true
+                    end
+                    refreshOptionUI()
+                end)
+
+                local function closeOverlay()
+                    local tw = TweenService:Create(overlay, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {Position = UDim2.new(0, 480, 0, 40)})
+                    tw:Play()
+                    tw.Completed:Connect(function() overlay:Destroy() end)
+                end
+                
+                closeBtn.MouseButton1Click:Connect(closeOverlay)
+                refreshOptionUI()
+            end)
+        end
+
+        HD.createToggle = function(t, d, c)
+            createDivider()
+            createToggle(pageName, t, d, c, contentArea)
+            end
+        
+        HD.createCustomButton = function(t, d, c, isLocked)
+            createDivider()
+            createCustomButton(pageName, t, d, c, isLocked, contentArea)
+        end
+        
+HD.createDoubleCube = function(opts)
+
+    local topSpace = Instance.new("Frame")
+    topSpace.Size = UDim2.new(1, 0, 0, 5) 
+    topSpace.BackgroundTransparency = 1
+    topSpace.Parent = contentArea
+
+
+    createDoubleCubeUI(contentArea, opts)
+
+
+    local bottomSpace = Instance.new("Frame")
+    bottomSpace.Size = UDim2.new(1, 0, 0, 5) 
+    bottomSpace.BackgroundTransparency = 1
+    bottomSpace.Parent = contentArea
+end
+        
+HD.createOneRectangle = function(opts)
+    local topSpace = Instance.new("Frame")
+    topSpace.Size = UDim2.new(1, 0, 0, 5) 
+    topSpace.BackgroundTransparency = 1
+    topSpace.Parent = contentArea
+
+
+    createOneRectangleUI(contentArea, opts)
+
+
+    local bottomSpace = Instance.new("Frame")
+    bottomSpace.Size = UDim2.new(1, 0, 0, 5)
+    bottomSpace.BackgroundTransparency = 1
+    bottomSpace.Parent = contentArea
+end
+        
+        
+        
+HD.createFiveImageCycleUIButton = function(title, imagesTable, callback)
+    createDivider()
+    local container, slots = createFiveImageCycleUI(contentArea, {
+        Title = title or "Cycle Images",
+        Images = imagesTable or {},
+        Callback = callback
+    })
+    return slots  -- ⚠️ ITO ANG CRITICAL
+end
+        
+        
+        
+        
+        HD.createSlider = function(t, min, max, default, callback)
+            createDivider()
+            createSlider(pageName, t, min, max, default, callback, contentArea)
+        end
+    end
+end
+
+local RS = game:GetService("ReplicatedStorage")
+
+
+
+local function fireReliable(remoteName, label, ...)
+    local modules  = RS:FindFirstChild("modules")
+    local packet   = modules and modules:FindFirstChild("Packet")
+    local reliable = packet and packet:FindFirstChild("Reliable")
+
+    if not reliable then
+        notify("IOHUB", "Reliable remote not found!", 3)
+        return false
+    end
+
+    local args = {...}
+    local ok, err = pcall(function()
+        if #args > 0 then
+            reliable:FireServer(remoteName, table.unpack(args))
+        else
+            reliable:FireServer(remoteName)
+        end
+    end)
+
+    if ok then
+        return true
+    else
+        notify("IOHUB", "FireServer error: " .. tostring(err), 3)
+        return false
+    end
+end
+
+local function getObjectPos(obj)
+    if not obj then return nil end
+    if obj:IsA("BasePart") then
+        return obj.Position
+    end
+    if obj:IsA("Model") then
+        local ok, cf = pcall(function() return obj:GetPivot() end)
+        if ok and cf then return cf.Position end
+        local ok2, cf2 = pcall(function()
+            local c = obj:GetBoundingBox()
+            return c
+        end)
+        if ok2 and cf2 then return cf2.Position end
+    end
+    return nil
+end
+
+-- Helper para sa proximity prompt fire
+local function firePrompt(prompt, label)
+    if not prompt then
+        notify("Error", (label or "Prompt") .. " not found!", 3, "error")
+        return false
+    end
+
+    local oldLOS  = prompt.RequiresLineOfSight
+    local oldDist = prompt.MaxActivationDistance
+    pcall(function()
+        prompt.RequiresLineOfSight   = false
+        prompt.MaxActivationDistance = 100
+    end)
+
+    local ok, err = pcall(function()
+        if typeof(fireproximityprompt) == "function" then
+            fireproximityprompt(prompt)
+        else
+            prompt:InputHoldBegin()
+            task.wait(prompt.HoldDuration > 0 and prompt.HoldDuration or 0.5)
+            prompt:InputHoldEnd()
+        end
+    end)
+
+    pcall(function()
+        if prompt and prompt.Parent then
+            prompt.RequiresLineOfSight   = oldLOS
+            prompt.MaxActivationDistance = oldDist
+        end
+    end)
+
+    if ok then
+        return true
+    else
+        notify("Prompt Error", tostring(err), 3, "error")
+        return false
+    end
+end
+
+
+local CoreGui   = game:GetService("CoreGui")
+local Workspace = game:GetService("Workspace")
+
+local function getContainer(name)
+    local c = CoreGui:FindFirstChild(name)
+    if not c then
+        c = Instance.new("Folder")
+        c.Name = name
+        c.Parent = CoreGui
+    end
+    return c
+end
+
+local function addESPModel(model, container, color)
+    if not model or not container then return end
+    color = color or Color3.fromRGB(255, 100, 100)
+
+    if not (model:IsA("Model") or model:IsA("BasePart")) then return end
+
+
+    if not model:FindFirstChild("IOHUB_ESP_HL") then
+        local hl = Instance.new("Highlight")
+        hl.Name = "IOHUB_ESP_HL"
+        hl.FillColor = color
+        hl.FillTransparency = 0.5
+        hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+        hl.OutlineTransparency = 0
+        hl.Parent = model
+    end
+
+
+    local anchor
+    if model:IsA("BasePart") then
+        anchor = model
+    else
+        anchor = model.PrimaryPart
+            or model:FindFirstChild("Hitbox")
+            or model:FindFirstChild("HumanoidRootPart")
+            or model:FindFirstChildWhichIsA("BasePart")
+    end
+
+    if anchor then
+
+        local exists = false
+        for _, bb in ipairs(container:GetChildren()) do
+            if bb:IsA("BillboardGui") and bb.Adornee == anchor then
+                exists = true
+                break
+            end
+        end
+
+        if not exists then
+            local bb = Instance.new("BillboardGui")
+            bb.Size = UDim2.new(0, 200, 0, 26)
+            bb.AlwaysOnTop = true
+            bb.ExtentsOffset = Vector3.new(0, 2.5, 0)
+            bb.Adornee = anchor
+            bb.Parent = container
+
+            local lbl = Instance.new("TextLabel")
+            lbl.Size = UDim2.new(1, 0, 1, 0)
+            lbl.BackgroundTransparency = 1
+            lbl.Text = model.Name
+            lbl.TextColor3 = color
+            lbl.TextSize = 14
+            lbl.Font = Enum.Font.SourceSansBold
+            lbl.TextStrokeTransparency = 0
+            lbl.Parent = bb
+        end
+    end
+end
+
+local function addESPFolder(folder, container, color)
+    if not folder or not container then return end
+    for _, child in ipairs(folder:GetChildren()) do
+        if child:IsA("Folder") then
+            addESPFolder(child, container, color)
+        else
+            addESPModel(child, container, color)
+        end
+    end
+end
+
+local function removeESPFromModel(model)
+    if not model then return end
+    local hl = model:FindFirstChild("IOHUB_ESP_HL")
+    if hl then pcall(function() hl:Destroy() end) end
+    for _, d in ipairs(model:GetDescendants()) do
+        if d.Name == "IOHUB_ESP_HL" then
+            pcall(function() d:Destroy() end)
+        end
+    end
+end
+
+local function removeESPFromFolder(folder)
+    if not folder then return end
+    for _, child in ipairs(folder:GetChildren()) do
+        if child:IsA("Folder") then
+            removeESPFromFolder(child)
+        else
+            removeESPFromModel(child)
+        end
+    end
+end
+
+
+
+
 ----------------------------------------------------
--- SAVE SLOTS LOGIC & FIXES
+-- TAB CREATION & DROPDOWNS
+----------------------------------------------------
+createSidebarTab("Play", "circle-play")
+createSidebarTab("Lanterns", "rbxassetid://103871245626488")
+createSidebarTab("Supported", "book-open")
+createSidebarTab("Info", "circle-info")
+createLeftUnderPanel("Global Chat", "rbxassetid://83881670383280")
+
+-- Dito natin i-a-assign ang mga Dropdowns
+local PlayTab = {}; CreateHeaderDropdown("Play", "Saves", "layout")(PlayTab)
+local CodeTab = {}; CreateHeaderDropdown("Info", "Code", "layout")(CodeTab)
+local DCTab = {}; CreateHeaderDropdown("Info", "Community", "layout")(DCTab)
+local GlobalChatTab = {}; CreateHeaderDropdown("Global Chat", "Global Chat", "message-square")(GlobalChatTab)
+
+switchTab("Play")
+
+----------------------------------------------------
+-- SAVE SLOTS LOGIC (Nasa loob ng PlayTab)
 ----------------------------------------------------
 local DEFAULT_LOAD_ICON = "rbxassetid://11989922054"
 local LOAD_BG_COLOR = Color3.fromRGB(40, 200, 64)
 
 local function getValidImage(imageObj)
     if not imageObj then return "" end
-    local function isGood(img)
-        return img and img ~= "" and img ~= "rbxassetid://0" and img ~= "rbxasset://0"
-    end
+    local function isGood(img) return img and img ~= "" and img ~= "rbxassetid://0" and img ~= "rbxasset://0" end
     if imageObj:IsA("ImageLabel") or imageObj:IsA("ImageButton") then
         if isGood(imageObj.Image) then return imageObj.Image end
     end
@@ -610,29 +2360,25 @@ local function clickGuiButton(button)
     return false
 end
 
-local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, imageId, loadImage, saveButton, order)
-    local targetPage = pages[pageName]
-    if not targetPage then return end
+-- Binago natin: parent imbes na pageName
+local function createAccurateSaveCard(parent, slotIndex, titleText, timeText, imageId, loadImage, saveButton, order)
+    if not parent then return end
 
     local card = Instance.new("TextButton")
     card.Name = "SaveCard_" .. slotIndex
     card:SetAttribute("SaveCard", true)
-    card.Size = UDim2.new(0.92, 0, 0, 70)
-    card.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    card.Size = UDim2.new(1, 0, 0, 70) 
+    card.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
     card.BorderSizePixel = 0
     card.Text = ""
     card.AutoButtonColor = true
     card.LayoutOrder = order
     card.ClipsDescendants = true
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
 
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 10)
-    corner.Parent = card
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(60, 60, 60)
+    local stroke = Instance.new("UIStroke", card)
+    stroke.Color = Color3.fromRGB(45, 45, 45)
     stroke.Thickness = 1
-    stroke.Parent = card
 
     if imageId and imageId ~= "" then
         local thumb = Instance.new("ImageLabel")
@@ -641,10 +2387,7 @@ local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, 
         thumb.Image = imageId
         thumb.ScaleType = Enum.ScaleType.Crop
         thumb.Parent = card
-
-        local thumbCorner = Instance.new("UICorner")
-        thumbCorner.CornerRadius = UDim.new(0, 10)
-        thumbCorner.Parent = thumb
+        Instance.new("UICorner", thumb).CornerRadius = UDim.new(0, 10)
     end
 
     local overlay = Instance.new("Frame")
@@ -653,17 +2396,11 @@ local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, 
     overlay.BackgroundTransparency = 0.4
     overlay.BorderSizePixel = 0
     overlay.Parent = card
-
-    local overlayCorner = Instance.new("UICorner")
-    overlayCorner.CornerRadius = UDim.new(0, 10)
-    overlayCorner.Parent = overlay
+    Instance.new("UICorner", overlay).CornerRadius = UDim.new(0, 10)
 
     local gradient = Instance.new("UIGradient")
     gradient.Rotation = 90
-    gradient.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0.8),
-        NumberSequenceKeypoint.new(1, 0.1)
-    })
+    gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 0.1) })
     gradient.Parent = overlay
 
     local slotBadge = Instance.new("TextLabel")
@@ -676,10 +2413,8 @@ local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, 
     slotBadge.Font = Enum.Font.GothamBold
     slotBadge.TextSize = 11
     slotBadge.ZIndex = 3
-    local slotCorner = Instance.new("UICorner")
-    slotCorner.CornerRadius = UDim.new(0, 4)
-    slotCorner.Parent = slotBadge
     slotBadge.Parent = card
+    Instance.new("UICorner", slotBadge).CornerRadius = UDim.new(0, 4)
 
     local titleLbl = Instance.new("TextLabel")
     titleLbl.Size = UDim2.new(1, -80, 0, 22)
@@ -688,7 +2423,7 @@ local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, 
     titleLbl.Text = titleText or ("Slot " .. slotIndex)
     titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
     titleLbl.Font = Enum.Font.GothamBold
-    titleLbl.TextSize = 13
+    titleLbl.TextSize = 8 
     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
     titleLbl.ZIndex = 2
     titleLbl.Parent = card
@@ -708,26 +2443,17 @@ local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, 
     end
 
     local finalLoadIcon = loadImage
-    if not finalLoadIcon or finalLoadIcon == "" then
-        finalLoadIcon = DEFAULT_LOAD_ICON
-    end
+    if not finalLoadIcon or finalLoadIcon == "" then finalLoadIcon = DEFAULT_LOAD_ICON end
 
     local loadBtn = Instance.new("ImageButton")
-    loadBtn.Name = "LoadImageButton"
     loadBtn.Size = UDim2.new(0, 65, 0, 30)
     loadBtn.Position = UDim2.new(1, -80, 0.5, -15)
     loadBtn.BackgroundColor3 = LOAD_BG_COLOR
-    loadBtn.BackgroundTransparency = 0
     loadBtn.Image = finalLoadIcon
     loadBtn.ImageColor3 = Color3.fromRGB(255, 255, 255)
-    loadBtn.ScaleType = Enum.ScaleType.Stretch
     loadBtn.ZIndex = 3
-    loadBtn.Active = true
-    loadBtn.AutoButtonColor = true
-
-    local loadCorner = Instance.new("UICorner")
-    loadCorner.CornerRadius = UDim.new(0, 6)
-    loadCorner.Parent = loadBtn
+    loadBtn.Parent = card
+    Instance.new("UICorner", loadBtn).CornerRadius = UDim.new(0, 6)
 
     local loadOverlay = Instance.new("TextLabel")
     loadOverlay.Size = UDim2.new(1, 0, 1, 0)
@@ -737,11 +2463,8 @@ local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, 
     loadOverlay.Font = Enum.Font.GothamBold
     loadOverlay.TextSize = 10
     loadOverlay.TextStrokeTransparency = 0.2
-    loadOverlay.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
     loadOverlay.ZIndex = 4
     loadOverlay.Parent = loadBtn
-
-    loadBtn.Parent = card
 
     local isLoading = false
     local function handleLoad()
@@ -749,7 +2472,6 @@ local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, 
         isLoading = true
         loadOverlay.Text = "..."
         loadBtn.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
-
         task.wait(0.35)
 
         local rs = game:GetService("ReplicatedStorage")
@@ -757,42 +2479,29 @@ local function createAccurateSaveCard(pageName, slotIndex, titleText, timeText, 
         local success = false
 
         if mimicSaveSync and mimicSaveSync:IsA("RemoteEvent") then
-            success = pcall(function()
-                mimicSaveSync:FireServer(slotIndex - 1, 1)
-            end)
+            success = pcall(function() mimicSaveSync:FireServer(slotIndex - 1, 1) end)
         end
-
-        if not success and saveButton then
-            success = clickGuiButton(saveButton)
-        end
+        if not success and saveButton then success = clickGuiButton(saveButton) end
 
         task.wait(0.6)
         loadOverlay.Text = "LOAD"
         loadBtn.BackgroundColor3 = LOAD_BG_COLOR
         isLoading = false
 
-        if success then
-            notify("IOHUB", "Loading: " .. (titleText or ("Slot " .. slotIndex)), 2)
-        else
-            notify("IOHUB", "Load failed", 2)
-        end
+        if success then notify("IOHUB", "Loading: " .. (titleText or ("Slot " .. slotIndex)), 2, "success")
+        else notify("IOHUB", "Load failed", 2, "error") end
     end
 
     loadBtn.MouseButton1Click:Connect(handleLoad)
     card.MouseButton1Click:Connect(handleLoad)
-
-    card.Parent = targetPage
+    card.Parent = parent
 end
 
-----------------------------------------------------
--- REFRESH SAVE SLOTS
-----------------------------------------------------
 local function getSavesHolder()
     local playerGui = localPlayer:FindFirstChild("PlayerGui")
     if not playerGui then return nil end
     local savePanel = playerGui:FindFirstChild("SavePanel")
     if not savePanel then return nil end
-
     local holder  = savePanel:FindFirstChild("Holder")
     local g1      = holder    and holder:FindFirstChild("Group")
     local m1      = g1        and g1:FindFirstChild("Main")
@@ -804,46 +2513,26 @@ local function getSavesHolder()
 end
 
 local function refreshSaveSlots()
-    local playPage = pages["Saves"]
-    if not playPage then return end
+    local playContent = PlayTab.ContentArea
+    if not playContent then return end
 
-    for _, child in ipairs(playPage:GetChildren()) do
-        if child:GetAttribute("SaveCard") or child.Name == "SaveHeader" then
-            child:Destroy()
-        end
+    for _, child in ipairs(playContent:GetChildren()) do
+        if child:GetAttribute("SaveCard")  then child:Destroy() end
     end
 
+     
+
     local savesHolder = getSavesHolder()
-
-    local saveHeader = Instance.new("TextLabel")
-    saveHeader.Name = "SaveHeader"
-    saveHeader:SetAttribute("SaveHeader", true)
-    saveHeader.Size = UDim2.new(0.92, 0, 0, 20)
-    saveHeader.BackgroundTransparency = 1
-    saveHeader.Text = "SAVE SLOTS"
-    saveHeader.TextColor3 = Color3.fromRGB(200, 200, 200)
-    saveHeader.Font = Enum.Font.GothamBold
-    saveHeader.TextSize = 12
-    saveHeader.TextXAlignment = Enum.TextXAlignment.Left
-    saveHeader.LayoutOrder = 0
-    saveHeader.Parent = playPage
-
     if not savesHolder then
-        for i = 1, 3 do
-            createAccurateSaveCard("Saves", i, "Save Slot " .. i, "Open Save Menu to refresh", "", "", nil, i)
-        end
+        for i = 1, 3 do createAccurateSaveCard(playContent, i, "Save Slot " .. i, "Open Save Menu to refresh", "", "", nil, i) end
         return
     end
 
     local panels = {}
     for _, child in ipairs(savesHolder:GetChildren()) do
-        if child.Name == "Panel" and child:IsA("GuiObject") then
-            table.insert(panels, child)
-        end
+        if child.Name == "Panel" and child:IsA("GuiObject") then table.insert(panels, child) end
     end
-    table.sort(panels, function(a, b)
-        return (a.LayoutOrder or 0) < (b.LayoutOrder or 0)
-    end)
+    table.sort(panels, function(a, b) return (a.LayoutOrder or 0) < (b.LayoutOrder or 0) end)
 
     local slotIndex = 0
     for _, panel in ipairs(panels) do
@@ -860,170 +2549,42 @@ local function refreshSaveSlots()
             local imageId   = getValidImage(sketchObj)
 
             local loadImage = ""
-            if saveObj then
-                local loadSketch = saveObj:FindFirstChild("Sketch")
-                loadImage = getValidImage(loadSketch)
-            end
-
+            if saveObj then loadImage = getValidImage(saveObj:FindFirstChild("Sketch")) end
             if imageId == "" then imageId = "rbxassetid://127880323915555" end
 
-            createAccurateSaveCard("Saves", slotIndex, titleText, timeText, imageId, loadImage, saveObj, slotIndex)
+            createAccurateSaveCard(playContent, slotIndex, titleText, timeText, imageId, loadImage, saveObj, slotIndex)
         end
     end
 end
 
-----------------------------------------------------
--- BOOTSTRAP SAVE SLOTS
-----------------------------------------------------
 task.spawn(function()
     task.wait(1)
     refreshSaveSlots()
-
     local playerGui = localPlayer:WaitForChild("PlayerGui", 15)
     if not playerGui then return end
-
     task.spawn(function()
         local savePanel = playerGui:WaitForChild("SavePanel", 60)
         if not savePanel then return end
-
-        savePanel.DescendantAdded:Connect(function()
-            task.wait(0.5)
-            refreshSaveSlots()
-        end)
-
+        savePanel.DescendantAdded:Connect(function() task.wait(0.5); refreshSaveSlots() end)
         while task.wait(2) do
             local holder = getSavesHolder()
             if holder and #holder:GetChildren() > 0 then
                 local needsRefresh = false
-                for _, c in ipairs(holder:GetChildren()) do
-                    if c.Name == "Panel" then needsRefresh = true break end
-                end
+                for _, c in ipairs(holder:GetChildren()) do if c.Name == "Panel" then needsRefresh = true break end end
                 if needsRefresh then refreshSaveSlots() end
             end
         end
     end)
 end)
 
-
-
 ----------------------------------------------------
--- REDEEM BOX (Input + Button)
+-- LANTERNS LOGIC (Nasa loob ng LanternTab)
 ----------------------------------------------------
-local function createRedeemBox(pageName, onRedeem)
-    local targetPage = pages[pageName]
-    if not targetPage then return end
-
-    -- Add page padding once so it doesn't stick to the top/bottom edges
-    if not targetPage:FindFirstChild("RedeemPagePadding") then
-        local pagePad = Instance.new("UIPadding")
-        pagePad.Name = "RedeemPagePadding"
-        pagePad.PaddingTop = UDim.new(0, 12)
-        pagePad.PaddingBottom = UDim.new(0, 12)
-        pagePad.Parent = targetPage
-    end
-
-    local container = Instance.new("Frame")
-    container.Name = "RedeemBox"
-    container.Size = UDim2.new(0.92, 0, 0, 42)
-    container.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
-    container.BackgroundTransparency = 0.4
-    container.BorderSizePixel = 0
-    container.LayoutOrder = -2
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 6)
-    corner.Parent = container
-
-    -- ❌ removed the red UIStroke block entirely
-
-    -- TextBox (left)
-    local textBox = Instance.new("TextBox")
-    textBox.Size = UDim2.new(1, -100, 1, -10)
-    textBox.Position = UDim2.new(0, 5, 0, 5)
-    textBox.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-    textBox.BorderSizePixel = 0
-    textBox.Text = ""
-    textBox.PlaceholderText = "Enter Code"
-    textBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 130)
-    textBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-    textBox.Font = Enum.Font.Gotham
-    textBox.TextSize = 13
-    textBox.TextXAlignment = Enum.TextXAlignment.Left
-    textBox.ClearTextOnFocus = false
-    textBox.Parent = container
-
-    local tbCorner = Instance.new("UICorner")
-    tbCorner.CornerRadius = UDim.new(0, 4)
-    tbCorner.Parent = textBox
-
-    local tbPad = Instance.new("UIPadding")
-    tbPad.PaddingLeft = UDim.new(0, 10)
-    tbPad.PaddingRight = UDim.new(0, 6)
-    tbPad.Parent = textBox
-
-    -- REDEEM Button (right)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(0, 85, 1, -10)
-    btn.Position = UDim2.new(1, -90, 0, 5)
-    btn.BackgroundColor3 = Color3.fromRGB(150, 30, 50)
-    btn.BorderSizePixel = 0
-    btn.Text = "REDEEM"
-    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    btn.Font = Enum.Font.GothamBold
-    btn.TextSize = 11
-    btn.AutoButtonColor = true
-    btn.Parent = container
-
-    local btnCorner = Instance.new("UICorner")
-    btnCorner.CornerRadius = UDim.new(0, 4)
-    btnCorner.Parent = btn
-
-    local function doRedeem()
-        local code = textBox.Text
-        if code and code:gsub("%s", "") ~= "" then
-            if onRedeem then onRedeem(code) end
-            textBox.Text = ""
-        else
-            notify("IOHUB", "Please enter a code", 2)
-        end
-    end
-
-    btn.MouseButton1Click:Connect(doRedeem)
-
-    textBox.FocusLost:Connect(function(enterPressed)
-        if enterPressed then doRedeem() end
-    end)
-
-    container.Parent = targetPage
-    return container
-end
-
-
-----------------------------------------------------
--- TAB CREATION
-----------------------------------------------------
-createSidebarTab("Saves",       "circle-play", 1)
-createSidebarTab("Lanterns",    "rbxassetid://103871245626488",        2)
-createSidebarTab("Supported",   "book-open",   3)
-createSidebarTab("Info",        "circle-info", 4)
-createSidebarTab("Global Chat", "rbxassetid://83881670383280", 5)
-
-----------------------------------------------------
--- LANTERNS TAB SETUP
-----------------------------------------------------
-local RARITY_WEIGHTS = {
-    ["Mythical"] = 1,
-    ["Legendary"] = 2,
-    ["Rare"] = 3,
-    ["Uncommon"] = 4,
-    ["Common"] = 5,
-}
+local RARITY_WEIGHTS = { ["Mythical"] = 1, ["Legendary"] = 2, ["Rare"] = 3, ["Uncommon"] = 4, ["Common"] = 5 }
 
 local function GetRarityFromColor(color)
     if not color then return "Common", Color3.fromRGB(255, 255, 255) end
-    local function isClose(c, r, g, b)
-        return math.abs(c.R - (r/255)) < 0.05 and math.abs(c.G - (g/255)) < 0.05 and math.abs(c.B - (b/255)) < 0.05
-    end
+    local function isClose(c, r, g, b) return math.abs(c.R - (r/255)) < 0.05 and math.abs(c.G - (g/255)) < 0.05 and math.abs(c.B - (b/255)) < 0.05 end
     if isClose(color, 210, 61, 61)   then return "Mythical", color end
     if isClose(color, 255, 226, 60)  then return "Legendary", color end
     if isClose(color, 170, 170, 255) then return "Rare", color end
@@ -1033,10 +2594,7 @@ local function GetRarityFromColor(color)
 end
 
 local function safeGetNilInstances()
-    if getnilinstances then
-        local ok, res = pcall(getnilinstances)
-        if ok then return res end
-    end
+    if getnilinstances then local ok, res = pcall(getnilinstances); if ok then return res end end
     return {}
 end
 
@@ -1049,16 +2607,11 @@ local function GetEquippedInfo()
     if not equipped then return {} end
     local quick = equipped:FindFirstChild("Quick")
     if not quick then return {} end
-
     local padded = quick:FindFirstChild("Padded")
     local nameL  = padded and padded:FindFirstChild("ItemName")
     local keyL   = padded and padded:FindFirstChild("Key")
     local iconL  = quick:FindFirstChild("ItemIcon")
-    return {
-        Name  = nameL  and nameL.Text  or nil,
-        Key   = keyL   and keyL.Text   or nil,
-        Image = iconL  and iconL.Image or nil,
-    }
+    return { Name = nameL and nameL.Text or nil, Key = keyL and keyL.Text or nil, Image = iconL and iconL.Image or nil }
 end
 
 local function FindByDebugId(name, debugId)
@@ -1078,14 +2631,11 @@ local function FindByObjectValue(name)
     local invGui = playerGui:FindFirstChild("Inventory")
     local quick = invGui and invGui:FindFirstChild("Equipped") and invGui.Equipped:FindFirstChild("Quick")
     if not quick then return nil end
-
     local roots = { quick, quick.Parent }
     for _, root in ipairs(roots) do
         if root then
             for _, obj in pairs(root:GetDescendants()) do
-                if obj:IsA("ObjectValue") and obj.Value and obj.Value.Name == name then
-                    return obj.Value
-                end
+                if obj:IsA("ObjectValue") and obj.Value and obj.Value.Name == name then return obj.Value end
             end
         end
     end
@@ -1094,25 +2644,15 @@ end
 
 local function FindInCharacterOrBackpack(name)
     local char = localPlayer.Character
-    if char then
-        for _, obj in pairs(char:GetChildren()) do
-            if obj.Name == name then return obj end
-        end
-    end
+    if char then for _, obj in pairs(char:GetChildren()) do if obj.Name == name then return obj end end end
     local bp = localPlayer:FindFirstChildOfClass("Backpack")
-    if bp then
-        for _, obj in pairs(bp:GetChildren()) do
-            if obj.Name == name then return obj end
-        end
-    end
+    if bp then for _, obj in pairs(bp:GetChildren()) do if obj.Name == name then return obj end end end
     return nil
 end
 
 local function FindByGetNilFallback(name)
     local matches = {}
-    for _, obj in pairs(safeGetNilInstances()) do
-        if obj.Name == name then table.insert(matches, obj) end
-    end
+    for _, obj in pairs(safeGetNilInstances()) do if obj.Name == name then table.insert(matches, obj) end end
     for _, obj in ipairs(matches) do
         local ok, id = pcall(function() return obj:GetDebugId() end)
         if ok and type(id) == "string" and id:sub(1, 2) == "1_" then return obj end
@@ -1123,38 +2663,33 @@ end
 local function GetEquippedInstance(name)
     if not name or name == "" then return nil end
     local debugId = GetEquippedInfo().Key
-    return FindByDebugId(name, debugId) or FindByObjectValue(name) 
-        or FindInCharacterOrBackpack(name) or FindByGetNilFallback(name)
+    return FindByDebugId(name, debugId) or FindByObjectValue(name) or FindInCharacterOrBackpack(name) or FindByGetNilFallback(name)
 end
 
 local lanternPage = pages["Lanterns"]
+
+-- Alisin ang UIListLayout (kasi gusto natin grid layout, hindi list)
 for _, child in ipairs(lanternPage:GetChildren()) do
     if child:IsA("UIListLayout") then child:Destroy() end
 end
 
-local GridFrame = Instance.new("ScrollingFrame")
-GridFrame.Size = UDim2.new(1, -10, 1, -10)
-GridFrame.Position = UDim2.new(0.5, 0, 0, 5)
-GridFrame.AnchorPoint = Vector2.new(0.5, 0)
+-- Direktang ilagay ang GridFrame sa page
+local GridFrame = Instance.new("Frame")
+GridFrame.Size = UDim2.new(1, 0, 1, 0) -- Sinakop ang buong page
 GridFrame.BackgroundTransparency = 1
-GridFrame.BorderSizePixel = 0
-GridFrame.ScrollBarThickness = 4
-GridFrame.ScrollBarImageColor3 = Color3.fromRGB(130, 100, 255)
-GridFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
-GridFrame.VerticalScrollBarInset = Enum.ScrollBarInset.Always 
 GridFrame.Parent = lanternPage
 
-local GridPadding = Instance.new("UIPadding")
-GridPadding.PaddingTop = UDim.new(0, 5)
-GridPadding.PaddingBottom = UDim.new(0, 10)
-GridPadding.Parent = GridFrame
-
 local GridLayout = Instance.new("UIGridLayout")
-GridLayout.CellSize = UDim2.new(0.3, 0, 0, 130)
-GridLayout.CellPadding = UDim2.new(0.03, 0, 0, 6)
+GridLayout.CellSize = UDim2.new(0.31, 0, 0, 130)
+GridLayout.CellPadding = UDim2.new(0.03, 0, 0, 8)
 GridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 GridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 GridLayout.Parent = GridFrame
+
+-- I-update ang CanvasSize ng page para magkaroon ng scroll
+GridLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    lanternPage.CanvasSize = UDim2.new(0, 0, 0, GridLayout.AbsoluteContentSize.Y + 20)
+end)
 
 local function CreateCard(lanternName, imageId, isEquipped, orderNum, rarity, rarityColor, onClick)
     local card = Instance.new("Frame")
@@ -1163,9 +2698,7 @@ local function CreateCard(lanternName, imageId, isEquipped, orderNum, rarity, ra
     card.BorderSizePixel  = 0
     card.LayoutOrder      = orderNum
     card.Parent           = GridFrame
-    
-    local cCorner = Instance.new("UICorner", card)
-    cCorner.CornerRadius = UDim.new(0, 8)
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
     
     local stroke = Instance.new("UIStroke", card)
     stroke.Color = isEquipped and Color3.fromRGB(100, 255, 150) or Color3.fromRGB(100, 100, 255)
@@ -1174,13 +2707,7 @@ local function CreateCard(lanternName, imageId, isEquipped, orderNum, rarity, ra
     
     local grad = Instance.new("UIGradient", card)
     grad.Rotation = 90
-    grad.Color = isEquipped and ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(50, 60, 50)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 35, 30))
-    }) or ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(45, 35, 70)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 15, 30))
-    })
+    grad.Color = isEquipped and ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(50, 60, 50)), ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 35, 30)) }) or ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(45, 35, 70)), ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 15, 30)) })
 
     local rankLbl = Instance.new("TextLabel")
     rankLbl.Size = UDim2.new(0, 20, 0, 10)
@@ -1199,13 +2726,7 @@ local function CreateCard(lanternName, imageId, isEquipped, orderNum, rarity, ra
     badge.Position = UDim2.new(1, -43, 0, 3)
     badge.BackgroundColor3 = isEquipped and Color3.fromRGB(100, 200, 100) or rarityColor
     badge.Text = isEquipped and "ACTIVE" or string.upper(rarity)
-    
-    if isEquipped or rarity == "Legendary" or rarity == "Common" or rarity == "Uncommon" then
-        badge.TextColor3 = Color3.fromRGB(0, 0, 0)
-    else
-        badge.TextColor3 = Color3.fromRGB(255, 255, 255)
-    end
-    
+    badge.TextColor3 = (isEquipped or rarity == "Legendary" or rarity == "Common" or rarity == "Uncommon") and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
     badge.Font = Enum.Font.GothamBlack
     badge.TextSize = 7
     badge.ZIndex = 2
@@ -1248,17 +2769,9 @@ local function CreateCard(lanternName, imageId, isEquipped, orderNum, rarity, ra
     Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
 
     if not isEquipped then
-        btn.MouseEnter:Connect(function()
-            TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(130, 90, 255)}):Play()
-        end)
-        btn.MouseLeave:Connect(function()
-            TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(110, 70, 220)}):Play()
-        end)
-        btn.MouseButton1Click:Connect(function()
-            btn.Text = "..."
-            btn.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
-            task.spawn(onClick)
-        end)
+        btn.MouseEnter:Connect(function() TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(130, 90, 255)}):Play() end)
+        btn.MouseLeave:Connect(function() TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(110, 70, 220)}):Play() end)
+        btn.MouseButton1Click:Connect(function() btn.Text = "..."; btn.BackgroundColor3 = Color3.fromRGB(150, 150, 150); task.spawn(onClick) end)
     else
         btn.Active = false
     end
@@ -1282,16 +2795,10 @@ local function CollectAllLanterns()
                 local nameL  = padded and padded:FindFirstChild("ItemName")
                 local icon   = item:FindFirstChild("ItemIcon")
                 local stroke = item:FindFirstChild("Stroke")
-                
                 if nameL and icon and nameL.Text ~= "" and not seen[nameL.Text] then
                     seen[nameL.Text] = true
                     local rarityName, rarityColor = GetRarityFromColor(stroke and stroke.Color)
-                    table.insert(found, { 
-                        Name = nameL.Text, 
-                        Image = icon.Image,
-                        Rarity = rarityName,
-                        RarityColor = rarityColor
-                    })
+                    table.insert(found, { Name = nameL.Text, Image = icon.Image, Rarity = rarityName, RarityColor = rarityColor })
                 end
             end
         end
@@ -1320,24 +2827,35 @@ end
 
 local function BuildGrid()
     for _, c in ipairs(GridFrame:GetChildren()) do
-        if c:IsA("Frame") or c:IsA("TextButton") then c:Destroy() end
+        if c:IsA("Frame") or c:IsA("TextButton") or c:IsA("TextLabel") then c:Destroy() end
     end
 
     local equippedName = GetEquippedInfo().Name
     local count = 0
 
     if #allLanterns == 0 then
-        local refreshBtn = Instance.new("TextButton")
-        refreshBtn.Size = UDim2.new(1, 0, 0, 40)
-        refreshBtn.BackgroundColor3 = Color3.fromRGB(110, 70, 220)
-        refreshBtn.Text = "No Lanterns Found (Open Inventory First then Click Here)"
-        refreshBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-        refreshBtn.Font = Enum.Font.GothamBold
-        refreshBtn.TextSize = 12
-        refreshBtn.Parent = GridFrame
-        Instance.new("UICorner", refreshBtn).CornerRadius = UDim.new(0, 6)
+        -- 🔥 PINALITAN: Imbes na "No Lanterns Found" button, maging "Loading" state
+        local loadingFrame = Instance.new("Frame")
+        loadingFrame.Size = UDim2.new(1, 0, 0, 40)
+        loadingFrame.BackgroundColor3 = Color3.fromRGB(35, 30, 50)
+        loadingFrame.Parent = GridFrame
+        Instance.new("UICorner", loadingFrame).CornerRadius = UDim.new(0, 6)
         
-        refreshBtn.MouseButton1Click:Connect(function()
+        local loadingLbl = Instance.new("TextLabel")
+        loadingLbl.Size = UDim2.new(1, 0, 1, 0)
+        loadingLbl.BackgroundTransparency = 1
+        loadingLbl.Text = "⏳ Waiting for Inventory (Auto-loading...)"
+        loadingLbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+        loadingLbl.Font = Enum.Font.GothamBold
+        loadingLbl.TextSize = 11
+        loadingLbl.Parent = loadingFrame
+        
+        -- Pwede mo pa rin i-click manually kung sakaling matagalan ka
+        local clickBtn = Instance.new("TextButton")
+        clickBtn.Size = UDim2.new(1, 0, 1, 0)
+        clickBtn.BackgroundTransparency = 1
+        clickBtn.Parent = loadingFrame
+        clickBtn.MouseButton1Click:Connect(function()
             allLanterns = CollectAllLanterns()
             table.sort(allLanterns, function(a, b) 
                 local wa, wb = RARITY_WEIGHTS[a.Rarity] or 99, RARITY_WEIGHTS[b.Rarity] or 99
@@ -1355,11 +2873,7 @@ local function BuildGrid()
         
         CreateCard(l.Name, l.Image, isEquipped, count, l.Rarity, l.RarityColor, function()
             local info = GetEquippedInfo()
-            local curInst = nil
-            if info.Name then
-                curInst = GetEquippedInstance(info.Name)
-            end
-
+            local curInst = info.Name and GetEquippedInstance(info.Name) or nil
             local char = localPlayer.Character
             if char then
                 local humanoid = char:FindFirstChildWhichIsA("Humanoid")
@@ -1371,20 +2885,15 @@ local function BuildGrid()
             local invFunc = rs:FindFirstChild("Inventory") and rs.Inventory:FindFirstChild("Network") and rs.Inventory.Network:FindFirstChild("Function")
             
             if invFunc then
-                pcall(function()
-                    invFunc:InvokeServer(3, curInst, l.Name)
-                end)
-                notify("IOHUB", "Equipped: " .. l.Name, 2)
+                pcall(function() invFunc:InvokeServer(3, curInst, l.Name) end)
+                notify("IOHUB", "Equipped: " .. l.Name, 2, "success")
             else
-                notify("IOHUB", "Remote not found!", 2)
+                notify("IOHUB", "Remote not found!", 2, "error")
             end
-            
             task.wait(1)
             BuildGrid()
         end)
     end
-
-    GridFrame.CanvasSize = UDim2.new(0, 0, 0, GridLayout.AbsoluteContentSize.Y + 20)
 end
 
 local function RefreshLanterns()
@@ -1400,75 +2909,333 @@ end
 
 _G.RefreshLanternsFunc = RefreshLanterns
 
+-- 🔥 AUTO-REFRESH LOOP: Ito yung mag-a-auto load nang hindi mo kailangan i-click!
 task.spawn(function()
-    task.wait(3) 
-    RefreshLanterns()
+    local lastCount = 0
+    while task.wait(1) do
+        -- I-check kung existing pa yung page (para hindi mag-loop forever kung sarado na UI)
+        if not lanternPage or not lanternPage.Parent then break end
+
+        local playerGui = localPlayer:FindFirstChild("PlayerGui")
+        local invGui = playerGui and playerGui:FindFirstChild("Inventory")
+        local scrollingFrame = invGui and invGui:FindFirstChild("Inventory") and invGui.Inventory:FindFirstChild("Skins") and invGui.Inventory.Skins:FindFirstChild("ScrollingFrame")
+        
+        if scrollingFrame then
+            local hasItems = false
+            for _, child in ipairs(scrollingFrame:GetChildren()) do
+                if child.Name == "Item" then
+                    hasItems = true
+                    break
+                end
+            end
+            
+            if hasItems then
+                local newLanterns = CollectAllLanterns()
+                if #newLanterns > 0 then
+                    -- Check kung may nabago para hindi mag-flicker yung UI kaka-rebuild
+                    local needsUpdate = (#newLanterns ~= lastCount)
+                    if not needsUpdate then
+                        for i = 1, #newLanterns do
+                            if newLanterns[i].Name ~= allLanterns[i].Name then
+                                needsUpdate = true
+                                break
+                            end
+                        end
+                    end
+                    
+                    if needsUpdate then
+                        lastCount = #newLanterns
+                        allLanterns = newLanterns
+                        table.sort(allLanterns, function(a, b) 
+                            local weightA = RARITY_WEIGHTS[a.Rarity] or 99
+                            local weightB = RARITY_WEIGHTS[b.Rarity] or 99
+                            if weightA == weightB then return a.Name < b.Name end
+                            return weightA < weightB 
+                        end)
+                        BuildGrid()
+                    end
+                end
+            end
+        end
+    end
 end)
 
+ 
 ----------------------------------------------------
--- CHAPTERS TAB GRID SETUP
+-- SUPPORTED TABS & GRIDS LOGIC (Books & Gamemodes)
 ----------------------------------------------------
-local chaptersPage = pages["Supported"]
-for _, child in ipairs(chaptersPage:GetChildren()) do
-    if child:IsA("UIListLayout") then
-        child:Destroy()
-    end
+
+-- 1. HELPER: Gumawa ng Chapter Card
+local function createChapterCard(parentContainer, title, imageId, order)
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(1, 0, 1, 0)
+    card.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    card.BorderSizePixel = 0
+    card.LayoutOrder = order
+    card.ClipsDescendants = true
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
+
+    local stroke = Instance.new("UIStroke", card)
+    stroke.Color = Color3.fromRGB(45, 45, 45)
+    stroke.Thickness = 1
+
+    local thumb = Instance.new("ImageLabel")
+    thumb.Size = UDim2.new(1, 0, 1, 0)
+    thumb.BackgroundTransparency = 1
+    thumb.Image = "rbxassetid://" .. imageId
+    thumb.ScaleType = Enum.ScaleType.Crop
+    thumb.Parent = card
+    Instance.new("UICorner", thumb).CornerRadius = UDim.new(0, 10)
+
+    
+
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Size = UDim2.new(1, -20, 0, 30)
+    titleLbl.Position = UDim2.new(0, 10, 1, -35)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = title
+    titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextSize = 11
+    titleLbl.TextWrapped = true
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.TextYAlignment = Enum.TextYAlignment.Bottom
+    titleLbl.ZIndex = 2
+    titleLbl.Parent = card
+
+    card.Parent = parentContainer
 end
 
-local pagePadding = Instance.new("UIPadding")
-pagePadding.PaddingLeft = UDim.new(0, 8)
-pagePadding.PaddingRight = UDim.new(0, 8)
-pagePadding.PaddingTop = UDim.new(0, 5)
-pagePadding.PaddingBottom = UDim.new(0, 15)
-pagePadding.Parent = chaptersPage
+-- 2. HELPER: Gumawa ng Grid Container
+local function createGridContainer(parent, layoutOrder)
+    local gridFrame = Instance.new("Frame")
+    gridFrame.Size = UDim2.new(1, 0, 0, 0)
+    gridFrame.AutomaticSize = Enum.AutomaticSize.Y
+    gridFrame.BackgroundTransparency = 1
+    gridFrame.LayoutOrder = layoutOrder
+    gridFrame.Parent = parent
 
-local gridLayout = Instance.new("UIGridLayout")
-gridLayout.CellSize = UDim2.new(0.46, 0, 0, 95)
-gridLayout.CellPadding = UDim2.new(0.04, 0, 0, 10)
-gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
-gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-gridLayout.Parent = chaptersPage
+    local gridLayout = Instance.new("UIGridLayout")
+    gridLayout.CellSize = UDim2.new(0.48, 0, 0, 95)
+    gridLayout.CellPadding = UDim2.new(0.04, 0, 0, 10)
+    gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    gridLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    gridLayout.Parent = gridFrame
 
-gridLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-    chaptersPage.CanvasSize = UDim2.new(0, 0, 0, gridLayout.AbsoluteContentSize.Y + 30)
-end)
+    gridLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        gridFrame.Size = UDim2.new(1, 0, 0, gridLayout.AbsoluteContentSize.Y)
+    end)
 
-local chapterData = {
-    
-   -- {Name = "X KEN CARSON",      ID = "98135992123034"},
-   -- {Name = "THE HOLLOW",      ID = "86440331666426"},
-           {Name = "JEALOUSY 1",      ID = "13217337132"},
-       {Name = "CHRISTMAS TRIALS",      ID = "11703472823"},
-    {Name = "NIGHTMARE CIRCUS",      ID = "79688186061506"},
-    {Name = "RAGE 1",      ID = "127880323915555"},
-    {Name = "JELOUSY 4",   ID = "89069859547700"},
-    {Name = "JELOUSY 3",   ID = "15962751408"},
-    {Name = "JELOUSY 2",   ID = "13217337524"},
-    {Name = "CONTROL 1",   ID = "13029336825"},
-    {Name = "CONTROL 2",   ID = "13029337769"},
-    {Name = "CONTROL 3",   ID = "13217332728"},
-    {Name = "CONTROL 4",   ID = "13217333204"},
-    {Name = "THE WITCH TRIAL",     ID = "7111233875"},
-    {Name = "HOLLOWEEN TRIAL",     ID = "130375120896303"}
+    return gridFrame
+end
+
+----------------------------------------------------
+-- DATABASES
+----------------------------------------------------
+local booksData = {
+    {Name = "RAGE 1",           ID = "127880323915555"},
+    {Name = "JEALOUSY 1",       ID = "13217337132"},
+    {Name = "JEALOUSY 2",       ID = "13217337524"},
+    {Name = "JEALOUSY 3",       ID = "15962751408"},
+    {Name = "JEALOUSY 4",       ID = "89069859547700"},
+    {Name = "CONTROL 1",        ID = "13029336825"},
+    {Name = "CONTROL 2",        ID = "13029337769"},
+    {Name = "CONTROL 3",        ID = "13217332728"},
+    {Name = "CONTROL 4",        ID = "13217333204"}
 }
 
-for i, data in ipairs(chapterData) do
-    createChapterCard(chaptersPage, data.Name, data.ID, i)
+local gameModesData = {
+    {Name = "CHRISTMAS TRIALS", ID = "11703472823"},
+    {Name = "NIGHTMARE CIRCUS", ID = "79688186061506"},
+    {Name = "THE WITCH TRIAL",  ID = "7111233875"},
+    {Name = "HOLLOWEEN TRIAL",  ID = "130375120896303"}
+}
+
+----------------------------------------------------
+-- RENDER SA LOOB NG "Supported" TAB
+----------------------------------------------------
+local supportedPage = pages["Supported"]
+
+if supportedPage then
+    -- Siguraduhing may UIListLayout ang page mo
+    if not supportedPage:FindFirstChildOfClass("UIListLayout") then
+        local list = Instance.new("UIListLayout")
+        list.Padding = UDim.new(0, 10)
+        list.SortOrder = Enum.SortOrder.LayoutOrder
+        list.Parent = supportedPage
+    end
+
+    -- ==========================================
+    -- SEGMENTED CONTROL (TABS)
+    -- ==========================================
+    local tabContainer = Instance.new("Frame")
+    tabContainer.Size = UDim2.new(1, 0, 0, 35)
+    tabContainer.BackgroundColor3 = Color3.fromRGB(20, 20, 20) -- Mas madilim na background ng pill
+    tabContainer.LayoutOrder = 1
+    tabContainer.Parent = supportedPage
+    Instance.new("UICorner", tabContainer).CornerRadius = UDim.new(1, 0)
+    
+    local tabStroke = Instance.new("UIStroke", tabContainer)
+    tabStroke.Color = Color3.fromRGB(50, 50, 50)
+    tabStroke.Thickness = 1
+
+    local tabLayout = Instance.new("UIListLayout", tabContainer)
+    tabLayout.FillDirection = Enum.FillDirection.Horizontal
+    tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    tabLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+    tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    tabLayout.Padding = UDim.new(0, 4)
+
+    local function createTabButton(text, order)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(0.48, 0, 0, 27) -- Pasok sa container
+        btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        btn.BackgroundTransparency = 1
+        btn.Text = text
+        btn.TextColor3 = Color3.fromRGB(150, 150, 150)
+        btn.Font = Enum.Font.GothamBold
+        btn.TextSize = 12
+        btn.LayoutOrder = order
+        btn.AutoButtonColor = false
+        btn.Parent = tabContainer
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(1, 0)
+        return btn
+    end
+
+    local btnBooks = createTabButton("BOOKS", 1)
+    local btnGameModes = createTabButton("GAMEMODES", 2)
+
+    -- ==========================================
+    -- GRIDS SETUP
+    -- ==========================================
+    -- LayoutOrder = 2 para nasa ilalim sila ng Tab Container
+    local booksGrid = createGridContainer(supportedPage, 2)
+    local gameModeGrid = createGridContainer(supportedPage, 2)
+
+    -- Populate Books
+    for i, data in ipairs(booksData) do
+        createChapterCard(booksGrid, data.Name, data.ID, i)
+    end
+
+    -- Populate GameModes
+    for i, data in ipairs(gameModesData) do
+        createChapterCard(gameModeGrid, data.Name, data.ID, i)
+    end
+
+    -- ==========================================
+    -- SWITCHING LOGIC
+    -- ==========================================
+    local TweenService = game:GetService("TweenService")
+    
+    local function switchTab(activeBtn, inactiveBtn, activeGrid, inactiveGrid)
+        -- Animations for Buttons
+        TweenService:Create(activeBtn, TweenInfo.new(0.2), {BackgroundTransparency = 0, TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+        TweenService:Create(inactiveBtn, TweenInfo.new(0.2), {BackgroundTransparency = 1, TextColor3 = Color3.fromRGB(150, 150, 150)}):Play()
+        
+        -- Toggle Grids
+        activeGrid.Visible = true
+        inactiveGrid.Visible = false
+        
+        -- Force update canvas size para mag-fit yung scrollbar
+        task.defer(function()
+            local layout = supportedPage:FindFirstChildOfClass("UIListLayout")
+            if layout then
+                supportedPage.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20)
+            end
+        end)
+    end
+
+    btnBooks.MouseButton1Click:Connect(function()
+        switchTab(btnBooks, btnGameModes, booksGrid, gameModeGrid)
+    end)
+
+    btnGameModes.MouseButton1Click:Connect(function()
+        switchTab(btnGameModes, btnBooks, gameModeGrid, booksGrid)
+    end)
+
+    -- 🔥 DEFAULT STATE (Books ang naka-select sa umpisa)
+    switchTab(btnBooks, btnGameModes, booksGrid, gameModeGrid)
+
+else
+    warn("Hindi mahanap ang 'Supported' page.")
 end
 
--- Header (Nasa pinaka-taas)
-createSectionHeader("Info", "REDEEM CODE", -3)
+----------------------------------------------------
+-- INFO TAB (Redeem & Support) - Nasa loob ng CodeTab at DCTab
+----------------------------------------------------
+local function createRedeemBox(parent, onRedeem)
+    if not parent then return end
 
-createRedeemBox("Info", function(code)
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, 0, 0, 42)
+    container.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    container.BorderSizePixel = 0
+    container.LayoutOrder = -2
+    Instance.new("UICorner", container).CornerRadius = UDim.new(0, 8)
+    
+    local stroke = Instance.new("UIStroke", container)
+    stroke.Color = Color3.fromRGB(45, 45, 45)
+    stroke.Thickness = 1
+
+    local textBox = Instance.new("TextBox")
+    textBox.Size = UDim2.new(1, -100, 1, -10)
+    textBox.Position = UDim2.new(0, 5, 0, 5)
+    textBox.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    textBox.BorderSizePixel = 0
+    textBox.Text = ""
+    textBox.PlaceholderText = "Enter Code"
+    textBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 130)
+    textBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+    textBox.Font = Enum.Font.Gotham
+    textBox.TextSize = 13
+    textBox.TextXAlignment = Enum.TextXAlignment.Left
+    textBox.ClearTextOnFocus = false
+    textBox.Parent = container
+    Instance.new("UICorner", textBox).CornerRadius = UDim.new(0, 6)
+
+    local tbPad = Instance.new("UIPadding", textBox)
+    tbPad.PaddingLeft = UDim.new(0, 10)
+    tbPad.PaddingRight = UDim.new(0, 6)
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 85, 1, -10)
+    btn.Position = UDim2.new(1, -90, 0, 5)
+    btn.BackgroundColor3 = Color3.fromRGB(150, 30, 50)
+    btn.BorderSizePixel = 0
+    btn.Text = "REDEEM"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 11
+    btn.Parent = container
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+    local function doRedeem()
+        local code = textBox.Text
+        if code and code:gsub("%s", "") ~= "" then
+            if onRedeem then onRedeem(code) end
+            textBox.Text = ""
+        else
+            notify("IOHUB", "Please enter a code", 2, "alarm")
+        end
+    end
+
+    btn.MouseButton1Click:Connect(doRedeem)
+    textBox.FocusLost:Connect(function(enterPressed) if enterPressed then doRedeem() end end)
+
+    container.Parent = parent
+    return container
+end
+
+-- ✅ Redeem Box ay nasa loob na ng CodeTab
+createRedeemBox(CodeTab.ContentArea, function(code)
     local rs = game:GetService("ReplicatedStorage")
     local codeEvent = rs:FindFirstChild("Codes@Mimic")
     if not (codeEvent and codeEvent:IsA("RemoteEvent")) then
-        notify("IOHUB", "Codes@Mimic remote not found!", 2)
+        notify("IOHUB", "Codes@Mimic remote not found!", 2, "error")
         return
     end
 
     local player = game:GetService("Players").LocalPlayer
-
     local function getStatusLabel()
         local pg     = player:FindFirstChild("PlayerGui")
         local panel  = pg and pg:FindFirstChild("CodesPanel")
@@ -1484,46 +3251,34 @@ createRedeemBox("Info", function(code)
 
     local ok = pcall(function() codeEvent:FireServer(code) end)
     if not ok then
-        notify("IOHUB", "Failed to fire redeem event", 2)
+        notify("IOHUB", "Failed to fire redeem event", 2, "error")
         return
     end
 
-    notify("IOHUB", "Redeeming: " .. code, 2)
+    notify("IOHUB", "Redeeming: " .. code, 2, "info")
 
     local start = os.clock()
     while os.clock() - start < 3 do
         task.wait(0.1)
         statusLabel = getStatusLabel()
-        if statusLabel and statusLabel.Text ~= "" and statusLabel.Text ~= prevText then
-            break
-        end
+        if statusLabel and statusLabel.Text ~= "" and statusLabel.Text ~= prevText then break end
     end
 
     if statusLabel and statusLabel.Text ~= "" then
-        notify("IOHUB", statusLabel.Text, 3)
+        notify("IOHUB", statusLabel.Text, 3, "success")
     end
 end)
 
--- Header SUPPORT
-createSectionHeader("Info", "SUPPORT", 1)
-
--- Discord Button
-createCustomButton("Info", "Discord", "Join to Our Discord Server", function()
+-- ✅ Discord Button ay nasa loob na ng DCTab
+DCTab.createCustomButton(" Discord", "Join to Our Discord Server", function()
     local link = "https://discord.gg/p46UenVJNj"
     if setclipboard then setclipboard(link) elseif toclipboard then toclipboard(link) end
-    StarterGui:SetCore("SendNotification", {
-        Title = "IOHUB Link",
-        Text = "🔗 Discord Invite link copied to clipboard!",
-        Duration = 2
-    })
-end, 2) -- ✅ ITO YUNG PINAKA-IMPORTANTE, YUNG "2" SA DULO
+    notify("IOHUB", "Discord Invite link copied to clipboard!", 3, "success")
+end, false)
+
+-- latest global chat updated
 
 
-
-
-----------------------------------------------------
--- GLOBAL CHAT TAB (Perfect Fit, Auto-Image, Compact)
-----------------------------------------------------
 do
     local chatPage = pages["Global Chat"]
     for _, c in ipairs(chatPage:GetChildren()) do
@@ -1543,11 +3298,57 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
     local TeleportService = game:GetService("TeleportService")
     local L = P.LocalPlayer
 
-    local GameName = "Unknown Game"
+-- [FIXED] Direct API Fetch para makuha ang tamang pangalan (The Mimic, etc.)
+-- Direktang kukunin ang totoong pangalan ng laro gamit ang MarketplaceService
+local MarketplaceService = game:GetService("MarketplaceService")
+local success, info = pcall(function()
+    return MarketplaceService:GetProductInfo(game.PlaceId, Enum.InfoType.Asset)
+end)
+
+-- Kung nag-success, kunin ang .Name, kung hindi, "Unknown Game" (pero walang ibang checks)
+local GameName = success and info.Name or "Unknown Game"
+
+-- ============================================================
+-- 👑 OWNER CONFIG (Chat List Only)
+-- ============================================================
+local OWNER_USERNAME = "Moymoy212000"
+local VERIFIED_ICON  = "rbxassetid://115069706142917"
+
+local function isOwner(name)
+    return tostring(name or ""):lower() == OWNER_USERNAME:lower()
+end
+
+
+
+local function applyRainbowShimmer(textLabel)
+    local grad = Instance.new("UIGradient")
+    grad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255,  80,  80)),  -- red
+        ColorSequenceKeypoint.new(0.14, Color3.fromRGB(255, 180,  60)),  -- orange
+        ColorSequenceKeypoint.new(0.28, Color3.fromRGB(255, 255, 100)),  -- yellow
+        ColorSequenceKeypoint.new(0.42, Color3.fromRGB(120, 255, 120)),  -- green
+        ColorSequenceKeypoint.new(0.57, Color3.fromRGB(100, 220, 255)),  -- cyan
+        ColorSequenceKeypoint.new(0.71, Color3.fromRGB(160, 120, 255)),  -- purple
+        ColorSequenceKeypoint.new(0.85, Color3.fromRGB(255, 100, 200)),  -- pink
+        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255,  80,  80)),  -- red ulit (loop seamless)
+    })
+    grad.Parent = textLabel
+
+    local SPEED     = 2       -- seconds per cycle
+    local DIRECTION = -1      -- -1 = left→right | 1 = right→left
+    local startTime = os.clock()
+
     task.spawn(function()
-        local ok, info = pcall(function() return MarketplaceService:GetProductInfo(game.PlaceId) end)
-        if ok and info and info.Name then GameName = info.Name end
+        while textLabel.Parent do
+            -- Tuloy-tuloy na compute mula sa oras — WALANG reset
+            local elapsed  = os.clock() - startTime
+            local progress = (elapsed / SPEED) % 1
+            grad.Offset = Vector2.new(progress * DIRECTION, 0)
+            task.wait()
+        end
     end)
+    return grad
+end
 
     local I = {
         info="rbxassetid://124560466474914", reply="rbxassetid://109788633497028",
@@ -1689,233 +3490,215 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
         end)
     end
 
-    local function showProfilePopup(data)
-        local backdrop = Instance.new("TextButton")
-        backdrop.Size = UDim2.new(1, 0, 1, 0)
-        backdrop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-        backdrop.BackgroundTransparency = 0.5
-        backdrop.Text = ""
-        backdrop.AutoButtonColor = false
-        backdrop.ZIndex = 500
-        backdrop.Parent = screenGui
+local function showProfilePopup(data)
+    local panel = S.ProfilePanel
+    if not panel then return end
+    
+    panel:ClearAllChildren()
 
-        local dialog = Instance.new("Frame")
-        dialog.Size = UDim2.new(0, 290, 0, 270)
-        dialog.Position = UDim2.new(0.5, -145, 0.5, -135)
-        dialog.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-        dialog.BorderSizePixel = 0
-        dialog.ZIndex = 501
-        dialog.ClipsDescendants = true
-        dialog.Parent = screenGui
-        Instance.new("UICorner", dialog).CornerRadius = UDim.new(0, 12)
-        local dStroke = Instance.new("UIStroke")
-        dStroke.Color = Color3.fromRGB(88, 101, 242)
-        dStroke.Thickness = 1.5
-        dStroke.Transparency = 0.3
-        dStroke.Parent = dialog
+    -- Background Gradient
+    panel.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    local pGrad = Instance.new("UIGradient")
+    pGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 30, 30)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 15))
+    })
+    pGrad.Rotation = 90
+    pGrad.Parent = panel
+    Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 12)
 
-        local banner = Instance.new("Frame")
-        banner.Size = UDim2.new(1, 0, 0, 52)
-        banner.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
-        banner.BorderSizePixel = 0
-        banner.ZIndex = 502
-        banner.Parent = dialog
-        local bGrad = Instance.new("UIGradient")
-        bGrad.Color = ColorSequence.new{
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(88, 101, 242)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 80, 255)),
-        }
-        bGrad.Rotation = 45
-        bGrad.Parent = banner
+    -- Close Button (X) - Nasa pinakataas
+    local closeX = Instance.new("TextButton")
+    closeX.Size = UDim2.fromOffset(28, 28)
+    closeX.Position = UDim2.new(1, -38, 0, 15)
+    closeX.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    closeX.Text = "X"
+    closeX.TextColor3 = Color3.fromRGB(200, 200, 200)
+    closeX.Font = Enum.Font.GothamBold
+    closeX.TextSize = 12
+    closeX.AutoButtonColor = true
+    closeX.ZIndex = 22
+    closeX.Parent = panel
+    Instance.new("UICorner", closeX).CornerRadius = UDim.new(1, 0)
 
-        local closeX = Instance.new("TextButton")
-        closeX.Size = UDim2.fromOffset(22, 22)
-        closeX.Position = UDim2.new(1, -30, 0, 8)
-        closeX.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-        closeX.BackgroundTransparency = 0.85
-        closeX.Text = "X"
-        closeX.TextColor3 = Color3.fromRGB(255, 255, 255)
-        closeX.Font = Enum.Font.GothamBold
-        closeX.TextSize = 11
-        closeX.AutoButtonColor = true
-        closeX.ZIndex = 504
-        closeX.Parent = dialog
-        Instance.new("UICorner", closeX).CornerRadius = UDim.new(1, 0)
+    closeX.MouseButton1Click:Connect(function()
+        TweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
+            Position = UDim2.new(1, 0, 0, 0)
+        }):Play()
+    end)
 
-        local avatar = Instance.new("ImageLabel")
-        avatar.Size = UDim2.fromOffset(58, 58)
-        avatar.Position = UDim2.new(0.5, -29, 0, 22)
-        avatar.BackgroundColor3 = Color3.fromRGB(47, 49, 54)
-        avatar.BorderSizePixel = 0
-        avatar.Image = ""
-        avatar.ZIndex = 503
-        avatar.Parent = dialog
-        Instance.new("UICorner", avatar).CornerRadius = UDim.new(1, 0)
-        local aStroke = Instance.new("UIStroke")
-        aStroke.Color = Color3.fromRGB(25, 25, 30)
-        aStroke.Thickness = 3
-        aStroke.Parent = avatar
+    -- =====================================================================
+    -- TOP ROW (Avatar + Join Button)
+    -- =====================================================================
+    local topRow = Instance.new("Frame")
+    topRow.Size = UDim2.new(1, -40, 0, 64)
+    topRow.Position = UDim2.new(0, 20, 0, 40) -- Inadjust pababa ng konti
+    topRow.BackgroundTransparency = 1
+    topRow.ZIndex = 21
+    topRow.Parent = panel
 
-        if data.userId and data.userId > 0 then
-            task.spawn(function()
-                local ok, url = pcall(P.GetUserThumbnailAsync, P, data.userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
-                if ok and url and avatar.Parent then avatar.Image = url end
-            end)
-        end
+    -- Profile Icon
+    local avatar = Instance.new("ImageLabel")
+    avatar.Size = UDim2.fromOffset(64, 64)
+    avatar.Position = UDim2.new(0, 0, 0, 0)
+    avatar.BackgroundColor3 = Color3.fromRGB(47, 49, 54)
+    avatar.BorderSizePixel = 0
+    avatar.Image = ""
+    avatar.ZIndex = 22
+    avatar.Parent = topRow
+    Instance.new("UICorner", avatar).CornerRadius = UDim.new(1, 0)
+    
+    local aStroke = Instance.new("UIStroke")
+    aStroke.Color = Color3.fromRGB(60, 60, 60)
+    aStroke.Thickness = 2
+    aStroke.Parent = avatar
 
-        local nameLbl = Instance.new("TextLabel")
-        nameLbl.Size = UDim2.new(1, -28, 0, 20)
-        nameLbl.Position = UDim2.new(0, 14, 0, 84)
-        nameLbl.BackgroundTransparency = 1
-        nameLbl.Text = "@" .. tostring(data.name or "?")
-        nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-        nameLbl.Font = Enum.Font.GothamBold
-        nameLbl.TextSize = 15
-        nameLbl.TextXAlignment = Enum.TextXAlignment.Center
-        nameLbl.ZIndex = 504
-        nameLbl.Parent = dialog
-        local nGrad = Instance.new("UIGradient")
-        nGrad.Color = ColorSequence.new{
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 150)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 100)),
-        }
-        nGrad.Parent = nameLbl
-
-        local gameLbl = Instance.new("TextLabel")
-        gameLbl.Size = UDim2.new(1, -28, 0, 14)
-        gameLbl.Position = UDim2.new(0, 14, 0, 106)
-        gameLbl.BackgroundTransparency = 1
-        gameLbl.Text = "🎮 " .. tostring(data.gameName or "Unknown Game")
-        gameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-        gameLbl.Font = Enum.Font.GothamMedium
-        gameLbl.TextSize = 11
-        gameLbl.TextXAlignment = Enum.TextXAlignment.Center
-        gameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-        gameLbl.ZIndex = 504
-        gameLbl.Parent = dialog
-        local gGrad = Instance.new("UIGradient")
-        gGrad.Color = ColorSequence.new{
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(100, 255, 150)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(100, 200, 255)),
-        }
-        gGrad.Parent = gameLbl
-
-        local infoCard = Instance.new("Frame")
-        infoCard.Size = UDim2.new(1, -28, 0, 68)
-        infoCard.Position = UDim2.new(0, 14, 0, 126)
-        infoCard.BackgroundColor3 = Color3.fromRGB(35, 36, 44)
-        infoCard.BorderSizePixel = 0
-        infoCard.ZIndex = 502
-        infoCard.Parent = dialog
-        Instance.new("UICorner", infoCard).CornerRadius = UDim.new(0, 6)
-        local icStroke = Instance.new("UIStroke")
-        icStroke.Color = Color3.fromRGB(60, 62, 70)
-        icStroke.Thickness = 1
-        icStroke.Transparency = 0.5
-        icStroke.Parent = infoCard
-        local icPad = Instance.new("UIPadding")
-        icPad.PaddingTop = UDim.new(0, 6)
-        icPad.PaddingLeft = UDim.new(0, 10)
-        icPad.PaddingRight = UDim.new(0, 10)
-        icPad.Parent = infoCard
-        local icLayout = Instance.new("UIListLayout")
-        icLayout.Padding = UDim.new(0, 2)
-        icLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        icLayout.Parent = infoCard
-
-        local function infoRow(labelText, valueText, order)
-            local lbl = Instance.new("TextLabel")
-            lbl.Size = UDim2.new(1, 0, 0, 10)
-            lbl.BackgroundTransparency = 1
-            lbl.Text = labelText
-            lbl.TextColor3 = Color3.fromRGB(140, 145, 155)
-            lbl.Font = Enum.Font.GothamBold
-            lbl.TextSize = 9
-            lbl.TextXAlignment = Enum.TextXAlignment.Left
-            lbl.LayoutOrder = order
-            lbl.ZIndex = 503
-            lbl.Parent = infoCard
-
-            local val = Instance.new("TextLabel")
-            val.Size = UDim2.new(1, 0, 0, 12)
-            val.BackgroundTransparency = 1
-            val.Text = tostring(valueText or "N/A")
-            val.TextColor3 = Color3.fromRGB(230, 232, 235)
-            val.Font = Enum.Font.Gotham
-            val.TextSize = 10
-            val.TextXAlignment = Enum.TextXAlignment.Left
-            val.TextTruncate = Enum.TextTruncate.AtEnd
-            val.LayoutOrder = order + 1
-            val.ZIndex = 503
-            val.Parent = infoCard
-        end
-
-        infoRow("GAME NAME", tostring(data.gameName or "Unknown Game"), 1)
-        infoRow("JOB ID", data.jobId and tostring(data.jobId) or "Not Available", 3)
-
-        local btnRow = Instance.new("Frame")
-        btnRow.Size = UDim2.new(1, -28, 0, 30)
-        btnRow.Position = UDim2.new(0, 14, 0, 202)
-        btnRow.BackgroundTransparency = 1
-        btnRow.ZIndex = 504
-        btnRow.Parent = dialog
-        local brLayout = Instance.new("UIListLayout")
-        brLayout.FillDirection = Enum.FillDirection.Horizontal
-        brLayout.Padding = UDim.new(0, 8)
-        brLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        brLayout.Parent = btnRow
-
-        local function closeDialog()
-            if backdrop and backdrop.Parent then backdrop:Destroy() end
-            if dialog and dialog.Parent then dialog:Destroy() end
-        end
-
-        local joinBtn = Instance.new("TextButton")
-        joinBtn.Size = UDim2.new(0.5, -4, 1, 0)
-        joinBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
-        joinBtn.Text = "Join Game"
-        joinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-        joinBtn.Font = Enum.Font.GothamBold
-        joinBtn.TextSize = 12
-        joinBtn.LayoutOrder = 1
-        joinBtn.AutoButtonColor = true
-        joinBtn.ZIndex = 505
-        joinBtn.Parent = btnRow
-        Instance.new("UICorner", joinBtn).CornerRadius = UDim.new(0, 6)
-
-        local closeBtn = Instance.new("TextButton")
-        closeBtn.Size = UDim2.new(0.5, -4, 1, 0)
-        closeBtn.BackgroundColor3 = Color3.fromRGB(60, 63, 70)
-        closeBtn.Text = "Close"
-        closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-        closeBtn.Font = Enum.Font.GothamBold
-        closeBtn.TextSize = 12
-        closeBtn.LayoutOrder = 2
-        closeBtn.AutoButtonColor = true
-        closeBtn.ZIndex = 505
-        closeBtn.Parent = btnRow
-        Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
-
-        closeX.MouseButton1Click:Connect(closeDialog)
-        backdrop.MouseButton1Click:Connect(closeDialog)
-        closeBtn.MouseButton1Click:Connect(closeDialog)
-
-        joinBtn.MouseButton1Click:Connect(function()
-            if data.placeId and data.jobId and tostring(data.jobId) ~= "Not Available" then
-                local ok = pcall(function()
-                    TeleportService:TeleportToPlaceInstance(tonumber(data.placeId), tostring(data.jobId), L)
-                end)
-                if not ok then notify("Teleport Failed", "Executor blocked the teleport.") end
-            elseif data.placeId then
-                local ok = pcall(function()
-                    TeleportService:Teleport(tonumber(data.placeId), L)
-                end)
-                if not ok then notify("Teleport Failed", "Could not join the game.") end
-            else
-                notify("Cannot Join", "This message is old.")
-            end
+    if data.userId and data.userId > 0 then
+        task.spawn(function()
+            local ok, url = pcall(P.GetUserThumbnailAsync, P, data.userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+            if ok and url and avatar.Parent then avatar.Image = url end
         end)
     end
+
+    -- Join Button (Nilagyan ng Stroke at inayos ang posisyon)
+    local joinBtn = Instance.new("TextButton")
+    joinBtn.Size = UDim2.fromOffset(90, 34)
+    joinBtn.Position = UDim2.new(1, 0, 1, 0) -- Nakaposisyon sa ilalim ng topRow para hindi umabot sa X
+    joinBtn.AnchorPoint = Vector2.new(1, 1)
+    joinBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    joinBtn.Text = "JOIN GAME"
+    joinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    joinBtn.Font = Enum.Font.GothamBold
+    joinBtn.TextSize = 12
+    joinBtn.AutoButtonColor = false
+    joinBtn.ZIndex = 22
+    joinBtn.Parent = topRow
+    
+    Instance.new("UICorner", joinBtn).CornerRadius = UDim.new(0, 6)
+    
+    -- [BAGONG DAGDAG] Stroke para sa Join Button
+    local jStroke = Instance.new("UIStroke")
+    jStroke.Color = Color3.fromRGB(80, 80, 80)
+    jStroke.Thickness = 1
+    jStroke.Parent = joinBtn
+
+    joinBtn.MouseEnter:Connect(function()
+        TweenService:Create(jStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(150, 150, 150)}):Play()
+    end)
+    joinBtn.MouseLeave:Connect(function()
+        TweenService:Create(jStroke, TweenInfo.new(0.2), {Color = Color3.fromRGB(80, 80, 80)}):Play()
+    end)
+
+    joinBtn.MouseButton1Click:Connect(function()
+        if data.placeId and data.jobId and tostring(data.jobId) ~= "Not Available" then
+            local ok = pcall(function()
+                TeleportService:TeleportToPlaceInstance(tonumber(data.placeId), tostring(data.jobId), L)
+            end)
+            if not ok then notify("Teleport Failed", "Executor blocked the teleport.") end
+        elseif data.placeId then
+            local ok = pcall(function()
+                TeleportService:Teleport(tonumber(data.placeId), L)
+            end)
+            if not ok then notify("Teleport Failed", "Could not join the game.") end
+        else
+            notify("Cannot Join", "This message is old.")
+        end
+    end)
+
+    -- =====================================================================
+    -- NAME (Below Icon)
+    -- =====================================================================
+    local nameLbl = Instance.new("TextLabel")
+    nameLbl.Size = UDim2.new(1, -40, 0, 24)
+    nameLbl.Position = UDim2.new(0, 20, 0, 115) -- Inadjust pababa
+    nameLbl.BackgroundTransparency = 1
+    nameLbl.Text = "@" .. tostring(data.name or "?")
+    nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nameLbl.Font = Enum.Font.GothamBold
+    nameLbl.TextSize = 18
+    nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+    nameLbl.ZIndex = 21
+    nameLbl.Parent = panel
+    
+    local nGrad = Instance.new("UIGradient")
+    nGrad.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 150)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 100)),
+    }
+    nGrad.Parent = nameLbl
+
+    -- =====================================================================
+    -- INFO CARD (Compact)
+    -- =====================================================================
+    local infoCard = Instance.new("Frame")
+    infoCard.Size = UDim2.new(1, -40, 0, 80) -- Dinagdagan ng konting height para sa gradient text
+    infoCard.Position = UDim2.new(0, 20, 0, 150)
+    infoCard.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    infoCard.BorderSizePixel = 0
+    infoCard.ZIndex = 21
+    infoCard.Parent = panel
+    Instance.new("UICorner", infoCard).CornerRadius = UDim.new(0, 8)
+    
+    local icStroke = Instance.new("UIStroke")
+    icStroke.Color = Color3.fromRGB(50, 50, 50)
+    icStroke.Thickness = 1
+    icStroke.Parent = infoCard
+
+    local icPad = Instance.new("UIPadding")
+    icPad.PaddingTop = UDim.new(0, 10)
+    icPad.PaddingBottom = UDim.new(0, 10)
+    icPad.PaddingLeft = UDim.new(0, 12)
+    icPad.PaddingRight = UDim.new(0, 12)
+    icPad.Parent = infoCard
+    
+    local icLayout = Instance.new("UIListLayout")
+    icLayout.Padding = UDim.new(0, 4)
+    icLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    icLayout.Parent = infoCard
+
+    local function infoRow(labelText, valueText, order)
+        local lbl = Instance.new("TextLabel")
+        lbl.Size = UDim2.new(1, 0, 0, 12)
+        lbl.BackgroundTransparency = 1
+        lbl.Text = labelText
+        lbl.TextColor3 = Color3.fromRGB(140, 145, 155)
+        lbl.Font = Enum.Font.GothamBold
+        lbl.TextSize = 10
+        lbl.TextXAlignment = Enum.TextXAlignment.Left
+        lbl.LayoutOrder = order
+        lbl.ZIndex = 22
+        lbl.Parent = infoCard
+
+        local val = Instance.new("TextLabel")
+        val.Size = UDim2.new(1, 0, 0, 16)
+        val.BackgroundTransparency = 1
+        val.Text = tostring(valueText or "N/A")
+        val.TextColor3 = Color3.fromRGB(255, 255, 255) -- Base white
+        val.Font = Enum.Font.GothamMedium
+        val.TextSize = 12
+        val.TextXAlignment = Enum.TextXAlignment.Left
+        val.TextTruncate = Enum.TextTruncate.AtEnd
+        val.LayoutOrder = order + 1
+        val.ZIndex = 22
+        val.Parent = infoCard
+        
+        -- [BAGONG DAGDAG] Gradient sa Values ng Info para maging colorful
+        local vGrad = Instance.new("UIGradient")
+        vGrad.Color = ColorSequence.new{
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(100, 255, 150)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(100, 200, 255))
+        }
+        vGrad.Parent = val
+    end
+
+    infoRow("GAME NAME", tostring(data.gameName or "Unknown Game"), 1)
+    infoRow("JOB ID", data.jobId and tostring(data.jobId) or "Not Available", 3)
+
+    -- I-slide pabalik sa screen
+    TweenService:Create(panel, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0, 0, 0, 0)
+    }):Play()
+end
 
     local function showImageDialog(imageUrl)
         local backdrop = Instance.new("TextButton")
@@ -2289,13 +4072,122 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
     end
 
     function S:ShowOnlineList()
-        local others = {}
-        for _, info in pairs(self.Online or {}) do
-            table.insert(others, info)
-        end
-        table.sort(others, function(a, b) return (a.n or "") < (b.n or "") end)
-        showOnlinePlayersDialog(others)
+    if not self.ActivePanel then return end
+    
+    -- Linisin ang lumang listahan
+    for _, child in ipairs(self.ActivePanel:GetChildren()) do
+        if child:IsA("ScrollingFrame") then child:Destroy() end
     end
+
+    local others = {}
+    for _, info in pairs(self.Online or {}) do
+        table.insert(others, info)
+    end
+    table.sort(others, function(a, b) return (a.n or "") < (b.n or "") end)
+
+    -- Gumawa ng ScrollingFrame
+    local listFrame = Instance.new("ScrollingFrame")
+    listFrame.Size = UDim2.new(1, -20, 1, -70) 
+    listFrame.Position = UDim2.new(0, 10, 0, 55)
+    listFrame.BackgroundTransparency = 1
+    listFrame.BorderSizePixel = 0
+    listFrame.ScrollBarThickness = 0 -- [INAYOS] GINAWANG 0 PARA HINDI KITA
+    listFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+    listFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    listFrame.ZIndex = 12
+    listFrame.Parent = self.ActivePanel
+
+    local listPadding = Instance.new("UIPadding")
+    listPadding.PaddingLeft = UDim.new(0, 4)
+    listPadding.PaddingRight = UDim.new(0, 4)
+    listPadding.PaddingTop = UDim.new(0, 4)
+    listPadding.Parent = listFrame
+
+    local listLayout = Instance.new("UIListLayout")
+    listLayout.Padding = UDim.new(0, 6) -- [INAYOS] Ginawang 6 lang para hindi masikip
+    listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    listLayout.Parent = listFrame
+
+    -- Function para gumawa ng player card
+    local function makePlayerCard(name, gameName, isMe, userId, order)
+        local card = Instance.new("Frame")
+        card.Size = UDim2.new(1, 0, 0, 52) -- [INAYOS] Height 52 (dating 60)
+        card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        card.BorderSizePixel = 0
+        card.LayoutOrder = order
+        card.ZIndex = 13
+        card.Parent = listFrame
+        
+        local cCorner = Instance.new("UICorner", card)
+        cCorner.CornerRadius = UDim.new(0, 8)
+        
+        local cardGrad = Instance.new("UIGradient")
+        if isMe then
+            cardGrad.Color = ColorSequence.new(Color3.fromRGB(40, 45, 60), Color3.fromRGB(25, 30, 45))
+        else
+            cardGrad.Color = ColorSequence.new(Color3.fromRGB(35, 35, 35), Color3.fromRGB(22, 22, 22))
+        end
+        cardGrad.Rotation = 90
+        cardGrad.Parent = card
+
+        local cStroke = Instance.new("UIStroke", card)
+        cStroke.Color = isMe and Color3.fromRGB(88, 101, 242) or Color3.fromRGB(55, 55, 55)
+        cStroke.Thickness = 1
+        cStroke.Transparency = 0.5
+
+        local avatar = Instance.new("ImageLabel")
+        avatar.Size = UDim2.fromOffset(36, 36) -- [INAYOS] 36x36 (dating 40x40)
+        avatar.Position = UDim2.new(0, 8, 0.5, -18)
+        avatar.BackgroundColor3 = Color3.fromRGB(47, 49, 54)
+        avatar.BorderSizePixel = 0
+        avatar.Image = ""
+        avatar.ZIndex = 14
+        avatar.Parent = card
+        Instance.new("UICorner", avatar).CornerRadius = UDim.new(1, 0)
+        
+        if userId and userId > 0 then
+            task.spawn(function()
+                local ok, url = pcall(P.GetUserThumbnailAsync, P, userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+                if ok and url and avatar.Parent then avatar.Image = url end
+            end)
+        end
+
+        local nameLbl = Instance.new("TextLabel")
+        nameLbl.Size = UDim2.new(1, -55, 0, 16)
+        nameLbl.Position = UDim2.new(0, 52, 0, 8) 
+        nameLbl.BackgroundTransparency = 1
+        nameLbl.Text = "@" .. name .. (isMe and " (You)" or "")
+        nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+        nameLbl.Font = Enum.Font.GothamBold
+        nameLbl.TextSize = 12 -- [INAYOS] 12 (dating 13)
+        nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+        nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+        nameLbl.ZIndex = 14
+        nameLbl.Parent = card
+
+        local gameLbl = Instance.new("TextLabel")
+        gameLbl.Size = UDim2.new(1, -55, 0, 14)
+        gameLbl.Position = UDim2.new(0, 52, 0, 26)
+        gameLbl.BackgroundTransparency = 1
+        gameLbl.Text = "🎮 " .. tostring(gameName or "Unknown Game")
+        gameLbl.TextColor3 = Color3.fromRGB(100, 255, 150)
+        gameLbl.Font = Enum.Font.GothamMedium
+        gameLbl.TextSize = 10 -- [INAYOS] 10 (dating 11)
+        gameLbl.TextXAlignment = Enum.TextXAlignment.Left
+        gameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+        gameLbl.ZIndex = 14
+        gameLbl.Parent = card
+    end
+
+    makePlayerCard(L.Name, GameName, true, L.UserId, 0)
+    for i, info in ipairs(others) do
+        makePlayerCard(info.n or "?", info.g or "Unknown Game", false, tonumber(info.uid), i)
+    end
+    
+    TweenService:Create(self.ActivePanel, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0, 0, 0, 0)
+    }):Play()
+end
 
     function S:_postMessage(body)
         local path = self:_base() .. "/public_chat.json"
@@ -2386,25 +4278,27 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
         local mine=(uid==L.UserId) or (un:lower()==L.Name:lower())
 
         if self.PopupReady then
-            local isEveryoneMsg = raw:lower():find("@everyone", 1, true) ~= nil
-            local replyTargetUid = tonumber(d.replyToUserId or 0) or 0
-            local replyToMe = (replyTargetUid > 0 and replyTargetUid == L.UserId)
+    local isEveryoneMsg = raw:lower():find("@everyone", 1, true) ~= nil
+    local replyTargetUid = tonumber(d.replyToUserId or 0) or 0
+    local replyToMe = (replyTargetUid > 0 and replyTargetUid == L.UserId)
 
-            if isEveryoneMsg and not mine then
-                ShowMentionPopup("@everyone mentioned you", "@"..un..": "..raw:sub(1, 60), Color3.fromRGB(255, 180, 50))
-            end
-            if replyToMe then
-                local preview
-                if msgImageUrl ~= "" then
-                    preview = "📷 Sent you an image"
-                elseif raw ~= "" then
-                    preview = '"'..raw:sub(1, 60)..'"'
-                else
-                    preview = "Replied to your message"
-                end
-                ShowMentionPopup("@"..un.." replied to your message!", preview, Color3.fromRGB(88, 101, 242))
-            end
+    -- Gagamitin na natin yung custom notify() mo
+    if isEveryoneMsg and not mine then
+        notify("@everyone Mention", "@"..un..": "..raw:sub(1, 40).."...", 4, "warning")
+    end
+    
+    if replyToMe then
+        local preview
+        if msgImageUrl ~= "" then
+            preview = "📷 Sent you an image"
+        elseif raw ~= "" then
+            preview = '"'..raw:sub(1, 40)..'"'
+        else
+            preview = "Replied to your message"
         end
+        notify("New Reply", "@"..un.." replied:\n"..preview, 4, "info")
+    end
+end
 
         local wrap=self:_o({"Frame",{
             Size=UDim2.new(1,-2,0,0),AutomaticSize=Enum.AutomaticSize.Y,
@@ -2412,16 +4306,35 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
         }},self.List)
 
         local row=self:_o({"Frame",{
-            Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,
-            BackgroundColor3=mine and Color3.fromRGB(44,46,56) or Color3.fromRGB(40,42,47),
-            BorderSizePixel=0
-        }},wrap)
-        self:_o({"UICorner",{CornerRadius=UDim.new(0,6)}},row)
-        local stroke=Instance.new("UIStroke")
-        stroke.Color=mine and Color3.fromRGB(88,101,242) or Color3.fromRGB(55,58,65)
-        stroke.Thickness=1
-        stroke.Transparency=mine and 0.55 or 0.4
-        stroke.Parent=row
+    Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,
+    BackgroundColor3=Color3.fromRGB(255,255,255), -- Base white
+    BorderSizePixel=0
+}},wrap)
+self:_o({"UICorner",{CornerRadius=UDim.new(0,6)}},row)
+
+-- Gradient para sa Message Bubbles
+local rowGrad = Instance.new("UIGradient")
+if mine then
+    -- Sariling message (Medyo mas maliwanag at blue-ish)
+    rowGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 45, 60)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(28, 32, 45))
+    })
+else
+    -- Iba pang tao (Dark gray)
+    rowGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(35, 35, 35)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 22, 22))
+    })
+end
+rowGrad.Rotation = 90
+rowGrad.Parent = row
+
+local stroke=Instance.new("UIStroke")
+stroke.Color=mine and Color3.fromRGB(88,101,242) or Color3.fromRGB(60,60,60)
+stroke.Thickness=1
+stroke.Transparency=mine and 0.6 or 0.7
+stroke.Parent=row
         
         -- ✅ PINALIT: Pinaliit ang padding sa 4 (dating 6)
         self:_o({"UIPadding",{
@@ -2488,17 +4401,76 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
         local leftHeader = self:_o({"Frame",{Size=UDim2.new(1,-50,1,0),BackgroundTransparency=1}},headerRow)
         self:_o({"UIListLayout",{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Center}},leftHeader)
 
-        -- ✅ PINALIT: TextSize 12 (dating 13)
-        local userLabel = self:_o({"TextButton",{Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=1,Text="@"..un,TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=12,AutoButtonColor=false,LayoutOrder=1}},leftHeader)
-        local uGrad = Instance.new("UIGradient")
-        uGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 150)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 100))}
-        uGrad.Parent = userLabel
-        userLabel.MouseButton1Click:Connect(OpenProfilePopup)
+local isMsgOwner = isOwner(un)
+local displayText = isMsgOwner and "OWNER" or ("@"..un)
+local curOrder = 1
 
-        self:_o({"TextLabel",{Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=1,Text="|",TextColor3=Color3.fromRGB(150,150,150),Font=Enum.Font.Gotham,TextSize=12,LayoutOrder=2}},leftHeader)
+local userLabel = self:_o({"TextButton",{
+    Size=UDim2.new(0, 0, 1, 0),
+    AutomaticSize=Enum.AutomaticSize.X,
+    BackgroundTransparency=1,
+    Text=displayText,
+    TextColor3=Color3.new(1,1,1),
+    Font=Enum.Font.GothamBold,
+    TextSize=isMsgOwner and 14 or 12,
+    AutoButtonColor=false,
+    LayoutOrder=curOrder,
+    TextXAlignment=Enum.TextXAlignment.Left,
+    TextTruncate=Enum.TextTruncate.AtEnd
+}},leftHeader)
+curOrder = curOrder + 1
+
+if isMsgOwner then
+    applyRainbowShimmer(userLabel)
+else
+    local uGrad = Instance.new("UIGradient")
+    uGrad.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 150)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 100))
+    }
+    uGrad.Parent = userLabel
+end
+
+userLabel.MouseButton1Click:Connect(OpenProfilePopup)
+
+if isMsgOwner then
+    local badge = Instance.new("ImageLabel")
+    badge.Size = UDim2.fromOffset(15, 15)
+    badge.BackgroundTransparency = 1
+    badge.Image = VERIFIED_ICON
+    badge.ImageColor3 = Color3.new(1, 1, 1)   -- ⬅️ PURO PUTI muna (para hindi mag-multiply)
+    badge.ScaleType = Enum.ScaleType.Fit
+    badge.LayoutOrder = curOrder
+    badge.ZIndex = 10                          -- ⬅️ Force render sa ibabaw
+    badge.Parent = leftHeader                  -- ⬅️ DAPAT leftHeader, HINDI userLabel
+    curOrder = curOrder + 1
+
+    -- Siguraduhing walang gradient/stroke na sumama
+    for _, c in ipairs(badge:GetChildren()) do
+        if c:IsA("UIGradient") or c:IsA("UIStroke") then
+            c:Destroy()
+        end
+    end
+end
+
+self:_o({"TextLabel",{
+    Size=UDim2.new(0,0,1,0),
+    AutomaticSize=Enum.AutomaticSize.X,
+    BackgroundTransparency=1,
+    Text="|",
+    TextColor3=Color3.fromRGB(150,150,150),
+    Font=Enum.Font.Gotham,
+    TextSize=12,
+    LayoutOrder=curOrder
+}},leftHeader) 
 
         -- ✅ PINALIT: TextSize 12 (dating 13)
-        local gameLabel = self:_o({"TextLabel",{Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=1,Text=gName,TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBold,TextSize=12,LayoutOrder=3,TextTruncate=Enum.TextTruncate.AtEnd}},leftHeader)
+        local gameLabel = self:_o({"TextLabel",{
+            Size=UDim2.new(1, -100, 1, 0), -- Kakainin yung natitirang space
+            BackgroundTransparency=1,Text=gName,TextColor3=Color3.new(1,1,1),
+            Font=Enum.Font.GothamBold,TextSize=12,LayoutOrder=3,
+            TextTruncate=Enum.TextTruncate.AtEnd, TextXAlignment=Enum.TextXAlignment.Left
+        }},leftHeader)
         local gGrad = Instance.new("UIGradient")
         gGrad.Color = ColorSequence.new{ColorSequenceKeypoint.new(0, Color3.fromRGB(100, 255, 150)), ColorSequenceKeypoint.new(1, Color3.fromRGB(100, 200, 255))}
         gGrad.Parent = gameLabel
@@ -2669,17 +4641,26 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
     end
 
     function S:_presence()
-        pcall(function()
-            Http({
-                Url=self:_base().."/presence/"..Url(tostring(L.UserId))..".json",
-                Method="PUT", Headers={["Content-Type"]="application/json"},
-                Body=Enc({
-                    t=os.time(), n=L.Name, d=L.DisplayName,
-                    g=GameName, pid=game.PlaceId, jid=game.JobId,
-                }),
-            })
-        end)
+    -- [BAGONG DAGDAG] Hintayin makuha muna yung tamang pangalan ng laro bago mag-send
+    if GameName == "Fetching..." then
+        local timeout = 0
+        repeat 
+            task.wait(0.2) 
+            timeout = timeout + 1
+        until GameName ~= "Fetching..." or timeout > 25 or not self.Alive -- Max 5 seconds na hintay
     end
+
+    pcall(function()
+        Http({
+            Url=self:_base().."/presence/"..Url(tostring(L.UserId))..".json",
+            Method="PUT", Headers={["Content-Type"]="application/json"},
+            Body=Enc({
+                t=os.time(), n=L.Name, d=L.DisplayName,
+                g=GameName, pid=game.PlaceId, jid=game.JobId,
+            }),
+        })
+    end)
+end
 
     function S:_cleanIfAlone()
         local body=select(1,Http({Url=self:_base().."/presence.json",Method="GET",Headers={["Content-Type"]="application/json"}}))
@@ -2745,7 +4726,7 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
         if self.Main then pcall(function() self.Main:Destroy() end) end
         self.Main=nil
     end
-
+ 
     function S:Init()
         if self.Alive and self.Main then return self end
         self:Destroy()
@@ -2756,23 +4737,43 @@ chatPage.Size = UDim2.new(1, 0, 1, 0)
         local old = container:FindFirstChild("GlobalChatEmbedded")
         if old then old:Destroy() end
 
-        local main=self:_o({"Frame",{
+          local main=self:_o({"Frame",{
     Name="GlobalChatEmbedded",
     Size=UDim2.new(1, 0, 1, 0),
     Position=UDim2.new(0, 0, 0, 0),
-    BackgroundColor3=Color3.fromRGB(30,31,34),BorderSizePixel=0,ClipsDescendants=true
+    BackgroundColor3=Color3.fromRGB(255,255,255), -- Base white para sa gradient
+    BorderSizePixel=0,ClipsDescendants=true
 }},container)
 self.Main=main
--- Pinalitan natin ng 12 para kapareho ng CornerRadius ng contentFrame
 self:_o({"UICorner",{CornerRadius=UDim.new(0,12)}},main)
+
+-- BAGONG DAGDAG: Main Gradient
+local mainGrad = Instance.new("UIGradient")
+mainGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(26, 26, 26)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 14, 14))
+})
+mainGrad.Rotation = 90
+mainGrad.Parent = main
 
 -- ❌ TINANGGAL NATIN YUNG AddBorder(main, ...) para hindi na lumabas yung makapal na border sa gilid
 
-        local top=self:_o({"Frame",{
-            Position=UDim2.new(0,0,0,0),Size=UDim2.new(1,0,0,40),
-            BackgroundColor3=Color3.fromRGB(40,42,48),BorderSizePixel=0
-        }},main)
-        self:_o({"Frame",{Position=UDim2.new(0,0,1,-6),Size=UDim2.new(1,0,0,6),BackgroundColor3=Color3.fromRGB(40,42,48),BorderSizePixel=0}},top)
+local top=self:_o({"Frame",{
+    Position=UDim2.new(0,0,0,0),Size=UDim2.new(1,0,0,40),
+    BackgroundColor3=Color3.fromRGB(255,255,255),BorderSizePixel=0
+}},main)
+
+local topGrad = Instance.new("UIGradient")
+topGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(35, 35, 35)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 20, 20))
+})
+topGrad.Rotation = 90
+topGrad.Parent = top
+
+
+
+
 
         local state=self:_o({"TextButton",{
             Position=UDim2.fromOffset(12,10),Size=UDim2.new(1,-24,0,20),
@@ -2803,9 +4804,83 @@ self:_o({"UICorner",{CornerRadius=UDim.new(0,12)}},main)
             ScrollBarImageColor3=Color3.fromRGB(80,82,88),AutomaticCanvasSize=Enum.AutomaticSize.Y,
             CanvasSize=UDim2.fromScale(0,0),ScrollingDirection=Enum.ScrollingDirection.Y,ClipsDescendants=true
         }},main)
-        self.List=list
-        self:_o({"UIPadding",{PaddingTop=UDim.new(0,2),PaddingBottom=UDim.new(0,4),PaddingLeft=UDim.new(0,2),PaddingRight=UDim.new(0,2)}},list)
-        self:_o({"UIListLayout",{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder}},list)
+       self.List=list
+self:_o({"UIPadding",{PaddingTop=UDim.new(0,2),PaddingBottom=UDim.new(0,4),PaddingLeft=UDim.new(0,2),PaddingRight=UDim.new(0,2)}},list)
+self:_o({"UIListLayout",{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder}},list)
+
+-- [BAGONG DAGDAG] SLIDE PANEL PARA SA ACTIVE PLAYERS
+local activePanel = self:_o({"Frame",{
+    Name = "ActivePanel",
+    Size = UDim2.new(1, 0, 1, 0),
+    Position = UDim2.new(1, 0, 0, 0),
+    BackgroundColor3 = Color3.fromRGB(255, 255, 255), -- PALITAN TO PUTI PARA LUMABAS GRADIENT
+    BorderSizePixel = 0,
+    ClipsDescendants = true,
+    ZIndex = 10
+}}, main)
+
+self:_o({"UICorner",{CornerRadius=UDim.new(0, 12)}},activePanel)
+
+-- Ito yung gradient, kaya dapat puti yung base
+local actGrad = Instance.new("UIGradient")
+actGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 28, 28)), -- Mas madilim na gray
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 14, 14))
+})
+actGrad.Rotation = 90
+actGrad.Parent = activePanel
+self.ActivePanel = activePanel
+
+
+
+-- [BAGONG DAGDAG] PROFILE SLIDE PANEL
+local profilePanel = self:_o({"Frame",{
+    Name = "ProfilePanel",
+    Size = UDim2.new(1, 0, 1, 0),
+    Position = UDim2.new(1, 0, 0, 0), -- Nakatago sa kanan
+    BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+    BorderSizePixel = 0,
+    ClipsDescendants = true,
+    ZIndex = 20 -- Mas mataas sa ActivePanel para hindi mag-overlap
+}}, main)
+
+self:_o({"UICorner",{CornerRadius=UDim.new(0, 12)}},profilePanel)
+
+local pGrad = Instance.new("UIGradient")
+pGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 28, 28)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 14, 14))
+})
+pGrad.Rotation = 90
+pGrad.Parent = profilePanel
+self.ProfilePanel = profilePanel
+
+
+
+-- PANSAMANTALANG AYUSIN: Ilagay natin yung UIStroke sa labas (hindi sa loob) para hindi magka-cube
+-- Actually, yung UIStroke na may ApplyStrokeMode.Border minsan nagca-cause nito.
+-- Pero dahil gradient at UICorner tayo, hayaan na natin walang UIStroke yung panel para super smooth.
+
+-- Close Button sa Slide Panel
+local closePanelBtn = self:_o({"TextButton",{
+    Size=UDim2.fromOffset(30,30), Position=UDim2.new(1,-40,0,10),
+    BackgroundColor3=Color3.fromRGB(50,50,50), Text="X", TextColor3=Color3.fromRGB(255,255,255),
+    Font=Enum.Font.GothamBold, TextSize=14, ZIndex=11
+}},activePanel)
+self:_o({"UICorner",{CornerRadius=UDim.new(0,6)}},closePanelBtn)
+
+closePanelBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(activePanel, TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
+        Position = UDim2.new(1, 0, 0, 0) -- I-slide pabalik sa kanan
+    }):Play()
+end)
+
+-- Title ng Slide Panel
+self:_o({"TextLabel",{
+    Size=UDim2.new(1,-60,0,30), Position=UDim2.new(0,15,0,10),
+    BackgroundTransparency=1, Text="Active Players", TextColor3=Color3.fromRGB(255,255,255),
+    Font=Enum.Font.GothamBold, TextSize=16, TextXAlignment=Enum.TextXAlignment.Left, ZIndex=11
+}},activePanel)
 
         local replyBar=self:_o({"Frame",{
             AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,0,1,-52),Size=UDim2.new(1,0,0,22),
@@ -2826,58 +4901,102 @@ self:_o({"UICorner",{CornerRadius=UDim.new(0,12)}},main)
         }},replyBar)
         rX.MouseButton1Click:Connect(function() self:SetReply(nil) end)
 
-        local bottom=self:_o({"Frame",{
-            AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,0,1,0),Size=UDim2.new(1,0,0,48),
-            BackgroundColor3=Color3.fromRGB(40,42,48),BorderSizePixel=0
-        }},main)
-        self:_o({"Frame",{Size=UDim2.new(1,0,0,6),BackgroundColor3=Color3.fromRGB(40,42,48),BorderSizePixel=0}},bottom)
+    -- =====================================================================
+    -- BOTTOM BAR (Input & Send Button)
+    -- =====================================================================
+    local bottom=self:_o({"Frame",{
+        AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,0,1,0),Size=UDim2.new(1,0,0,54), -- Pinalaki height
+        BackgroundColor3=Color3.fromRGB(255,255,255),BorderSizePixel=0
+    }},main)
 
-        -- ✅ PINALIT: Input box pinalaki, at tinanggal ang imageBtn
-        local input=self:_o({"TextBox",{
-            Position=UDim2.fromOffset(6,8),Size=UDim2.new(1,-72,0,30),
-            BackgroundColor3=Color3.fromRGB(50,53,60),
-            BorderSizePixel=0,ClearTextOnFocus=false,MultiLine=false,Text="",PlaceholderText="Message or Image ID...",
-            PlaceholderColor3=Color3.fromRGB(120,125,135),TextColor3=Color3.fromRGB(230,232,235),
-            Font=Enum.Font.Gotham,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Center
-        }},bottom)
-        self.Input=input
-        self:_o({"UICorner",{CornerRadius=UDim.new(0,6)}},input)
-        self:_o({"UIPadding",{PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,6)}},input)
-        AddBorder(input,Color3.fromRGB(0,0,0),Color3.fromRGB(60,65,75),1,1.2)
+    local botGrad = Instance.new("UIGradient")
+    botGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 30, 30)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 15))
+    })
+    botGrad.Rotation = 90
+    botGrad.Parent = bottom
 
-        local send=self:_o({"ImageButton",{
-            AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-6,0,8),Size=UDim2.fromOffset(60,30),
-            BackgroundColor3=Color3.fromRGB(88,101,242),BorderSizePixel=0,Image=I.send,ImageColor3=Color3.new(1,1,1),
-            ScaleType=Enum.ScaleType.Fit,AutoButtonColor=false
-        }},bottom)
-        self.SendBtn=send
-        self:_o({"UICorner",{CornerRadius=UDim.new(0,6)}},send)
-        AddBorder(send,Color3.fromRGB(0,0,0),Color3.fromRGB(120,140,255),1,1.4)
-        BindBorder(send,1.4,2.2,2.8)
-        send.MouseButton1Click:Connect(function() self:Send() end)
-        input.FocusLost:Connect(function(e) if e then self:Send() end end)
-        input.MouseEnter:Connect(function() self:_bottom() end)
+    -- 1. GLASS INPUT BOX (Pill Shape)
+    local input=self:_o({"TextBox",{
+        Position=UDim2.fromOffset(10, 10), -- Margins
+        Size=UDim2.new(1, -60, 0, 34), -- Height 34
+        BackgroundColor3=Color3.fromRGB(40, 40, 40), 
+        BackgroundTransparency=0.4, -- Glass effect (translucent)
+        BorderSizePixel=0,
+        ClearTextOnFocus=false,
+        MultiLine=false,
+        Text="",
+        PlaceholderText="Message or Image ID...",
+        PlaceholderColor3=Color3.fromRGB(150, 150, 150), 
+        TextColor3=Color3.fromRGB(230,232,235),
+        Font=Enum.Font.Gotham,
+        TextSize=13,
+        TextXAlignment=Enum.TextXAlignment.Left,
+        TextYAlignment=Enum.TextYAlignment.Center
+    }},bottom)
+    
+    self.Input=input
+    -- [BAGONG DAGDAG] Bilog na dulo (Pill shape)
+    self:_o({"UICorner",{CornerRadius=UDim.new(1, 0)}},input)
+    self:_o({"UIPadding",{PaddingLeft=UDim.new(0,14),PaddingRight=UDim.new(0,14)}},input)
 
-        task.spawn(function()
-            self:_presence()
-            local alone=self:_cleanIfAlone()
-            pcall(function() self:_loadChat(true) end)
-            task.wait(0.5)
-            self.PopupReady = true
-            self:_notice(alone and "● Fresh" or "● Connected",Color3.fromRGB(87,242,135))
-            local tick=0
-            while self.Alive and self.Main and self.Main.Parent do
-                tick=tick+1
-                if tick%3==0 then
-                    self:_presence()
-                    self:_cleanIfAlone()
-                end
-                pcall(function() self:_loadChat(false) end)
-                task.wait(C.Poll)
+    -- [BAGONG DAGDAG] Faint Glass Stroke
+    local inStroke = Instance.new("UIStroke")
+    inStroke.Color = Color3.fromRGB(255, 255, 255)
+    inStroke.Thickness = 1
+    inStroke.Transparency = 0.85 -- Napaka-faint
+    inStroke.Parent = input
+
+    -- 2. SEND BUTTON (Icon Only)
+    local send=self:_o({"ImageButton",{
+        AnchorPoint=Vector2.new(1,0.5), 
+        Position=UDim2.new(1,-10,0.5,0), -- Naka-center vertically sa kanan
+        Size=UDim2.fromOffset(38, 38),
+        BackgroundTransparency=1, -- WALANG BACKGROUND
+        BorderSizePixel=0,
+        Image=I.send,
+        ImageColor3=Color3.fromRGB(100, 150, 255), -- Asul na icon
+        ScaleType=Enum.ScaleType.Fit,
+        AutoButtonColor=false
+    }},bottom)
+    
+    self.SendBtn=send
+    
+    -- Hover effect
+    send.MouseEnter:Connect(function()
+        TweenService:Create(send, TweenInfo.new(0.15), {ImageColor3 = Color3.fromRGB(150, 180, 255)}):Play()
+    end)
+    send.MouseLeave:Connect(function()
+        TweenService:Create(send, TweenInfo.new(0.15), {ImageColor3 = Color3.fromRGB(100, 150, 255)}):Play()
+    end)
+    
+    send.MouseButton1Click:Connect(function() self:Send() end)
+    input.FocusLost:Connect(function(e) if e then self:Send() end end)
+    input.MouseEnter:Connect(function() self:_bottom() end)
+
+    task.spawn(function()
+        self:_presence()
+        local alone=self:_cleanIfAlone()
+        pcall(function() self:_loadChat(true) end)
+        task.wait(0.5)
+        self.PopupReady = true
+        self:_notice(alone and "● Fresh" or "● Connected",Color3.fromRGB(87,242,135))
+        local tick=0
+        while self.Alive and self.Main and self.Main.Parent do
+            tick=tick+1
+            if tick%3==0 then
+                self:_presence()
+                self:_cleanIfAlone()
             end
-        end)
-        return self
-    end
+            pcall(function() self:_loadChat(false) end)
+            task.wait(C.Poll)
+        end
+    end)
+    return self
+end
+
+        
 
     TeleportService.TeleportInitFailed:Connect(function(player, teleportResult, errorMessage, placeId, teleportOptions)
         if player == L then
@@ -2895,4 +5014,9 @@ self:_o({"UICorner",{CornerRadius=UDim.new(0,12)}},main)
     end)
 end
 
-switchTab("Saves")
+
+
+
+
+
+
