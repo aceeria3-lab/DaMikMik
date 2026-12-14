@@ -5094,20 +5094,45 @@ end)
 
 
 
+-- ============================================================
+-- FATHER AUTO SAFE SPOT
+-- ============================================================
 local safeSpotConnection = nil
 local safeSpotCFrame = CFrame.new(1136.000, 29.324, -2400.000)
 
-S33Tab.createToggle("Father Auto Safe Spot", "Continuously teleport to Safe Spot", function(state)
+S33Tab.createToggle("Father Auto Safe Spot", "Active only when SanityFrame is visible", function(state)
+    -- I-disconnect kung existing bago mag-umpisa
+    if safeSpotConnection then
+        safeSpotConnection:Disconnect()
+        safeSpotConnection = nil
+    end
+
     if state then
-        if safeSpotConnection then
-            safeSpotConnection:Disconnect()
-            safeSpotConnection = nil
-        end
+        local Players = game:GetService("Players")
+        local localPlayer = Players.LocalPlayer
+        
+        notify("Safe Spot", "Naka-ON na! Waiting for SanityFrame...", 2, "success")
 
         safeSpotConnection = game:GetService("RunService").Heartbeat:Connect(function()
-            local Players = game:GetService("Players")
-            local localPlayer = LocalPlayer or Players.LocalPlayer
-            local character = localPlayer and localPlayer.Character
+            -- 1. Hanapin ang SanityFrame
+            local playerGui = localPlayer:FindFirstChild("PlayerGui")
+            local handlerGui = playerGui and playerGui:FindFirstChild("03_Handler")
+            local sanityFrame = handlerGui and handlerGui:FindFirstChild("SanityFrame")
+
+            -- 2. Check kung Visible
+            if not (sanityFrame and sanityFrame.Visible) then
+                -- 🔥 KUNG HINDI VISIBLE, AUTO-OFF NATIN!
+                if safeSpotConnection then
+                    safeSpotConnection:Disconnect()
+                    safeSpotConnection = nil
+                end
+                notify("Safe Spot", "SanityFrame closed! Auto-disabling.", 2, "warning")
+                forceToggleOff("Father Auto Safe Spot")
+                return -- Tapusin na yung Heartbeat
+            end
+
+            -- 3. Kung Visible, I-lock sa safe spot
+            local character = localPlayer.Character
             local rootPart = character and character:FindFirstChild("HumanoidRootPart")
 
             if rootPart then
@@ -5116,17 +5141,12 @@ S33Tab.createToggle("Father Auto Safe Spot", "Continuously teleport to Safe Spot
                 rootPart.AssemblyAngularVelocity = Vector3.zero
             end
         end)
-
-        notify("Safe Spot", "Naka-ON na! Locked to Safe Spot.", 2, "success")
     else
-        if safeSpotConnection then
-            safeSpotConnection:Disconnect()
-            safeSpotConnection = nil
-        end
-
+        -- Normal OFF logic (Kapag pinindot mo yung toggle)
         notify("Safe Spot", "Naka-OFF na.", 2, "info")
     end
 end)
+
 
 
 
